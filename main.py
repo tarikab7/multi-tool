@@ -29,16 +29,25 @@ active_tasks: Dict[str, Dict[str, Any]] = {}
 from pydantic import field_validator
 
 class Settings(BaseModel):
-    spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
-    spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
+    spotify_client_id: str = Field(default="")
+    spotify_client_secret: str = Field(default="")
     youtube_api_keys: list[str] = Field(default_factory=list)
     last_fm_api_key: str = ""
+
+    @field_validator("spotify_client_id", "spotify_client_secret")
+    @classmethod
+    def validate_spotify_keys(cls, v: str) -> str:
+        import re
+        if v and not re.match(r"^[a-fA-F0-9]{32}$", v):
+            raise ValueError("Invalid Spotify API Key format. Must be 32 hex characters.")
+        return v
 
     @field_validator("youtube_api_keys")
     @classmethod
     def validate_youtube_keys(cls, v: list[str]) -> list[str]:
+        import re
         for key in v:
-            if key and not key.startswith("AIzaSy"):
+            if key and not re.match(r"^AIzaSy[a-zA-Z0-9_\-]{33}$", key):
                 raise ValueError("Invalid YouTube API Key format.")
         return v
 
@@ -80,7 +89,7 @@ def update_settings(settings: Settings):
 
 @app.get("/api/settings/verify")
 async def verify_settings():
-    config = load_config()
+    config = await asyncio.to_thread(load_config)
     results = {}
 
     async with httpx.AsyncClient() as client:
