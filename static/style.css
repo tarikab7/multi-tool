@@ -243,6 +243,11 @@ body {
     box-shadow: 0 0 15px var(--glow-purple);
 }
 
+.nav-item:focus-visible {
+    outline: 2px solid var(--color-purple);
+    outline-offset: -2px;
+}
+
 .sidebar-footer {
     padding-top: 16px;
     border-top: 1px solid var(--border-glass);
@@ -511,6 +516,14 @@ select option {
     transform: translateY(0);
 }
 
+.btn-run:focus-visible,
+.btn-cancel:focus-visible,
+.btn-clear:focus-visible,
+.btn-browser-action:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+}
+
 .btn-run:disabled,
 .btn-cancel:disabled {
     opacity: 0.5;
@@ -695,6 +708,11 @@ select option {
     transform: scale(1.15);
 }
 
+.theme-dot:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
 .theme-dot-purple { background-color: #a855f7; }
 .theme-dot-cyan { background-color: #06b6d4; }
 .theme-dot-green { background-color: #10b981; }
@@ -754,6 +772,11 @@ body.theme-pink {
     background: var(--color-purple);
     box-shadow: 0 0 8px var(--glow-purple);
     border-color: transparent;
+}
+
+.btn-browse-folder:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
 }
 
 
@@ -817,6 +840,12 @@ body.theme-pink {
 
 .modal-browser-close:hover {
     color: var(--color-red);
+}
+
+.modal-browser-close:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 .modal-browser-body {
@@ -955,5 +984,12 @@ body.theme-pink {
     display: inline-block;
     color: #eab308 !important;
     text-shadow: 0 0 6px rgba(234, 179, 8, 0.5);
+}
+
+.btn-pin-favorite:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+    border-radius: 4px;
+    display: inline-block;
 }
 
