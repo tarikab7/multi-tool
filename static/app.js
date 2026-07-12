@@ -554,7 +554,8 @@ document.addEventListener("DOMContentLoaded", () => {
             star.type = "button";
             star.className = "btn-pin-favorite";
             star.innerHTML = favorites.includes(tool) ? "★" : "☆";
-            star.title = "Pin to Favorites";
+            star.title = favorites.includes(tool) ? "Unpin from Favorites" : "Pin to Favorites";
+            star.setAttribute("aria-label", favorites.includes(tool) ? "Unpin from Favorites" : "Pin to Favorites");
             if (favorites.includes(tool)) star.classList.add("pinned");
             
             item.appendChild(star);
@@ -574,11 +575,15 @@ document.addEventListener("DOMContentLoaded", () => {
             favorites.splice(index, 1);
             starBtn.innerHTML = "☆";
             starBtn.classList.remove("pinned");
+            starBtn.title = "Pin to Favorites";
+            starBtn.setAttribute("aria-label", "Pin to Favorites");
             appendLog("System", `Unpinned from Favorites: ${tool}`, "system-line");
         } else {
             favorites.push(tool);
             starBtn.innerHTML = "★";
             starBtn.classList.add("pinned");
+            starBtn.title = "Unpin from Favorites";
+            starBtn.setAttribute("aria-label", "Unpin from Favorites");
             appendLog("System", `Pinned to Favorites: ${tool}`, "system-line");
         }
         localStorage.setItem("multitool-favorites", JSON.stringify(favorites));
@@ -588,9 +593,13 @@ document.addEventListener("DOMContentLoaded", () => {
             if (favorites.includes(tool)) {
                 btn.innerHTML = "★";
                 btn.classList.add("pinned");
+                btn.title = "Unpin from Favorites";
+                btn.setAttribute("aria-label", "Unpin from Favorites");
             } else {
                 btn.innerHTML = "☆";
                 btn.classList.remove("pinned");
+                btn.title = "Pin to Favorites";
+                btn.setAttribute("aria-label", "Pin to Favorites");
             }
         });
         
@@ -802,6 +811,7 @@ document.addEventListener("DOMContentLoaded", () => {
             browseBtn.className = "btn-browse-folder";
             browseBtn.innerHTML = "📁";
             browseBtn.title = "Browse file/folder";
+            browseBtn.setAttribute("aria-label", "Browse file/folder");
             wrapper.appendChild(browseBtn);
             
             browseBtn.addEventListener("click", () => {
