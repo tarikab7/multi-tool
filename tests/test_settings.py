@@ -10,7 +10,7 @@ def test_settings_schema_valid():
     settings = Settings(
         spotify_client_id="1234567890abcdef1234567890abcdef",
         spotify_client_secret="abcdef1234567890abcdef1234567890",
-        youtube_api_keys=["AIzaSyTest123", "AIzaSyAnotherKey"],
+        youtube_api_keys=["AIzaSyTest12345678901234567890123456789", "AIzaSyAnotherKey12345678901234567890123"],
         last_fm_api_key="somelastfmkey123"
     )
     assert settings.spotify_client_id == "1234567890abcdef1234567890abcdef"
@@ -31,7 +31,7 @@ def test_post_settings_valid(mocker):
     response = client.post("/api/settings", json={
         "spotify_client_id": "1234567890abcdef1234567890abcdef",
         "spotify_client_secret": "1234567890abcdef1234567890abcdef",
-        "youtube_api_keys": ["AIzaSyTestKey"],
+        "youtube_api_keys": ["AIzaSyTestKey12345678901234567890123456"],
         "last_fm_api_key": "lastfm123"
     })
     assert response.status_code == 200
@@ -50,7 +50,7 @@ async def test_verify_settings_endpoint(mocker):
     mocker.patch("main.load_config", return_value={
         "spotify_client_id": "1234567890abcdef1234567890abcdef",
         "spotify_client_secret": "1234567890abcdef1234567890abcdef",
-        "youtube_api_keys": ["AIzaSyValid", "AIzaSyInvalid"],
+        "youtube_api_keys": ["AIzaSyValid123456789012345678901234567", "AIzaSyInvalid1234567890123456789012345"],
         "last_fm_api_key": "lastfm123"
     })
 
@@ -68,7 +68,7 @@ async def test_verify_settings_endpoint(mocker):
 
     async def mock_get(url, *args, **kwargs):
         if "youtube" in str(url):
-            if "AIzaSyValid" in str(url):
+            if "AIzaSyValid123456789012345678901234567" in str(url):
                 return MockResponse(200)
             else:
                 return MockResponse(401)

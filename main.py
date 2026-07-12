@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import httpx
 import base64
+import re
 
 import tools
 
@@ -29,8 +30,8 @@ active_tasks: Dict[str, Dict[str, Any]] = {}
 from pydantic import field_validator
 
 class Settings(BaseModel):
-    spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
-    spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
+    spotify_client_id: str = Field(default="", pattern=r"^(?:[a-fA-F0-9]{32})?$")
+    spotify_client_secret: str = Field(default="", pattern=r"^(?:[a-fA-F0-9]{32})?$")
     youtube_api_keys: list[str] = Field(default_factory=list)
     last_fm_api_key: str = ""
 
@@ -38,7 +39,7 @@ class Settings(BaseModel):
     @classmethod
     def validate_youtube_keys(cls, v: list[str]) -> list[str]:
         for key in v:
-            if key and not key.startswith("AIzaSy"):
+            if key and not re.match(r"^AIzaSy[A-Za-z0-9-_]{33}$", key):
                 raise ValueError("Invalid YouTube API Key format.")
         return v
 

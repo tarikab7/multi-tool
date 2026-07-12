@@ -690,6 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
             btnVerifySettings.innerText = "Verifying...";
             btnVerifySettings.disabled = true;
             settingsResultsBlock.style.display = "block";
+            settingsResultsContent.innerHTML = "";
             settingsResultsContent.innerHTML = "<i>Running API checks against Spotify, YouTube, and Last.fm...</i>";
 
             try {
