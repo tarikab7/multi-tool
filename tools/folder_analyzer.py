@@ -4,12 +4,14 @@ import asyncio
 def get_folder_size_sync(folder_path):
     total_size = 0
     try:
-        for root, _, files in os.walk(folder_path):
-            for file in files:
-                filepath = os.path.join(root, file)
-                
-                if not os.path.islink(filepath):
-                    total_size += os.path.getsize(filepath)
+        # Bolt Optimization: Use os.scandir to cache file attributes during traversal
+        # avoiding slow duplicate os.path.islink and os.path.getsize system calls.
+        with os.scandir(folder_path) as it:
+            for entry in it:
+                if entry.is_file(follow_symlinks=False):
+                    total_size += entry.stat(follow_symlinks=False).st_size
+                elif entry.is_dir(follow_symlinks=False):
+                    total_size += get_folder_size_sync(entry.path)
     except Exception:
         pass
     return total_size
@@ -39,12 +41,11 @@ async def run(params: dict):
 
     subfolders = []
     try:
-        
-        entries = os.listdir(directory)
-        for entry in entries:
-            path = os.path.join(directory, entry)
-            if os.path.isdir(path):
-                subfolders.append(path)
+        # Bolt Optimization: Use os.scandir to avoid os.path.isdir() calls
+        with os.scandir(directory) as it:
+            for entry in it:
+                if entry.is_dir():
+                    subfolders.append(entry.path)
     except Exception as e:
         yield {"type": "error", "message": f"Failed listing directories: {str(e)}"}
         return
@@ -53,7 +54,13 @@ async def run(params: dict):
     if total_folders == 0:
         yield {"type": "log", "message": "No subdirectories found."}
         
-        main_files_size = sum(os.path.getsize(os.path.join(directory, f)) for f in os.listdir(directory) if os.path.isfile(os.path.join(directory, f)))
+        main_files_size = 0
+        try:
+            # Bolt Optimization: Direct size sum using cached stat attributes
+            with os.scandir(directory) as it:
+                main_files_size = sum(entry.stat(follow_symlinks=False).st_size for entry in it if entry.is_file(follow_symlinks=False))
+        except Exception:
+            pass
         yield {"type": "log", "message": f"Folder size (direct files only): {format_size(main_files_size)}"}
         yield {"type": "success", "message": "Analysis complete."}
         return

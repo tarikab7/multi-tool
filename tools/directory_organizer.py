@@ -17,43 +17,46 @@ def organize_files_sync(directory):
     moved_files = {}
     
     
-    for filename in os.listdir(directory):
-        filepath = os.path.join(directory, filename)
-        
-        
-        if os.path.isdir(filepath):
-            continue
+    # Bolt Optimization: Replace os.listdir with os.scandir to prevent
+    # redundant os.path.isdir stat system calls per file iteration.
+    with os.scandir(directory) as it:
+        for entry in it:
+            if entry.is_dir():
+                continue
+                
+            filename = entry.name
+            filepath = entry.path
             
-        ext = os.path.splitext(filename)[1].lower()
-        if not ext:
-            continue
+            ext = os.path.splitext(filename)[1].lower()
+            if not ext:
+                continue
 
-        
-        target_cat = "Others"
-        for category, extensions in CATEGORIES.items():
-            if ext in extensions:
-                target_cat = category
-                break
+            
+            target_cat = "Others"
+            for category, extensions in CATEGORIES.items():
+                if ext in extensions:
+                    target_cat = category
+                    break
 
-        
-        target_dir = os.path.join(directory, target_cat)
-        os.makedirs(target_dir, exist_ok=True)
-        
-        dest_path = os.path.join(target_dir, filename)
-        
-        
-        base, extension = os.path.splitext(filename)
-        counter = 1
-        while os.path.exists(dest_path):
-            new_filename = f"{base}_{counter}{extension}"
-            dest_path = os.path.join(target_dir, new_filename)
-            counter += 1
+            
+            target_dir = os.path.join(directory, target_cat)
+            os.makedirs(target_dir, exist_ok=True)
+            
+            dest_path = os.path.join(target_dir, filename)
+            
+            
+            base, extension = os.path.splitext(filename)
+            counter = 1
+            while os.path.exists(dest_path):
+                new_filename = f"{base}_{counter}{extension}"
+                dest_path = os.path.join(target_dir, new_filename)
+                counter += 1
 
-        try:
-            shutil.move(filepath, dest_path)
-            moved_files.setdefault(target_cat, []).append(filename)
-        except Exception:
-            pass
+            try:
+                shutil.move(filepath, dest_path)
+                moved_files.setdefault(target_cat, []).append(filename)
+            except Exception:
+                pass
 
     return moved_files
 

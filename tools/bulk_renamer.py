@@ -6,50 +6,55 @@ def perform_rename_sync(directory, search_pattern, replace_pattern, use_regex, c
     renamed = []
     
     
-    for filename in os.listdir(directory):
-        filepath = os.path.join(directory, filename)
-        if os.path.isdir(filepath):
-            continue
+    # Bolt Optimization: Replace os.listdir with os.scandir to prevent
+    # redundant os.path.isdir stat system calls per file iteration.
+    with os.scandir(directory) as it:
+        for entry in it:
+            if entry.is_dir():
+                continue
 
-        base, ext = os.path.splitext(filename)
-        new_base = base
+            filename = entry.name
+            filepath = entry.path
 
-        
-        if use_regex:
-            try:
-                new_base = re.sub(search_pattern, replace_pattern, base)
-            except Exception:
-                
-                pass
-        else:
-            new_base = base.replace(search_pattern, replace_pattern)
+            base, ext = os.path.splitext(filename)
+            new_base = base
 
-        
-        if casing == "lower":
-            new_base = new_base.lower()
-        elif casing == "upper":
-            new_base = new_base.upper()
-        elif casing == "title":
-            new_base = new_base.title()
+            
+            if use_regex:
+                try:
+                    new_base = re.sub(search_pattern, replace_pattern, base)
+                except Exception:
+                    
+                    pass
+            else:
+                new_base = base.replace(search_pattern, replace_pattern)
 
-        new_filename = f"{new_base}{ext}"
-        
-        
-        if new_filename != filename:
-            new_filepath = os.path.join(directory, new_filename)
+            
+            if casing == "lower":
+                new_base = new_base.lower()
+            elif casing == "upper":
+                new_base = new_base.upper()
+            elif casing == "title":
+                new_base = new_base.title()
+
+            new_filename = f"{new_base}{ext}"
             
             
-            counter = 1
-            while os.path.exists(new_filepath):
-                new_filename = f"{new_base}_{counter}{ext}"
+            if new_filename != filename:
                 new_filepath = os.path.join(directory, new_filename)
-                counter += 1
                 
-            try:
-                os.rename(filepath, new_filepath)
-                renamed.append((filename, new_filename))
-            except Exception:
-                pass
+                
+                counter = 1
+                while os.path.exists(new_filepath):
+                    new_filename = f"{new_base}_{counter}{ext}"
+                    new_filepath = os.path.join(directory, new_filename)
+                    counter += 1
+                    
+                try:
+                    os.rename(filepath, new_filepath)
+                    renamed.append((filename, new_filename))
+                except Exception:
+                    pass
 
     return renamed
 
