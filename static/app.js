@@ -172,6 +172,28 @@ document.addEventListener("DOMContentLoaded", () => {
     
     function setupDynamicFormToggles() {
         
+        const dupAction = document.getElementById("dup-action");
+        if (dupAction) {
+            dupAction.addEventListener("change", (e) => {
+                const formDuplicateFinderBtn = document.querySelector("#form-duplicate_finder .btn-run");
+                if (formDuplicateFinderBtn) {
+                    if (e.target.value === "log") {
+                        formDuplicateFinderBtn.textContent = "Scan for Duplicates (Log Only)";
+                    } else if (e.target.value === "delete") {
+                        formDuplicateFinderBtn.textContent = "Scan and Delete Duplicates";
+                    } else if (e.target.value === "delete_backup") {
+                        formDuplicateFinderBtn.textContent = "Scan, Backup, and Delete Duplicates";
+                    } else if (e.target.value === "restore") {
+                        formDuplicateFinderBtn.textContent = "Restore from Manifest";
+                    } else {
+                        formDuplicateFinderBtn.textContent = "Scan for Duplicates";
+                    }
+                }
+            });
+            // Trigger it once initially
+            dupAction.dispatchEvent(new Event("change"));
+        }
+
         const bruteMode = document.getElementById("brute-mode");
         const bruteEndRow = document.getElementById("brute-end-row");
         if (bruteMode && bruteEndRow) {
