@@ -16,24 +16,28 @@ def get_file_sha256(filepath):
         return None
 
 def scan_duplicates(directory, min_size_bytes):
-    
+    # Map file sizes to a list of file paths
     size_map = {}
+    dirs_to_scan = [directory]
     
-    
-    for root, _, files in os.walk(directory):
-        for filename in files:
-            filepath = os.path.join(root, filename)
-            try:
-                
-                if os.path.islink(filepath):
-                    continue
-                size = os.path.getsize(filepath)
-                if size >= min_size_bytes:
-                    size_map.setdefault(size, []).append(filepath)
-            except Exception:
-                continue
+    while dirs_to_scan:
+        current_dir = dirs_to_scan.pop()
+        try:
+            with os.scandir(current_dir) as it:
+                for entry in it:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            dirs_to_scan.append(entry.path)
+                        elif entry.is_file(follow_symlinks=False):
+                            size = entry.stat(follow_symlinks=False).st_size
+                            if size >= min_size_bytes:
+                                size_map.setdefault(size, []).append(entry.path)
+                    except Exception:
+                        continue
+        except Exception:
+            continue
 
-    
+    # Keep only sizes that have more than one file
     potential_duplicates = {size: paths for size, paths in size_map.items() if len(paths) > 1}
     return potential_duplicates
 
