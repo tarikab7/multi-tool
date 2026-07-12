@@ -32,7 +32,7 @@ class Settings(BaseModel):
     spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
     spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
     youtube_api_keys: list[str] = Field(default_factory=list)
-    last_fm_api_key: str = ""
+    last_fm_api_key: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
 
     @field_validator("youtube_api_keys")
     @classmethod
