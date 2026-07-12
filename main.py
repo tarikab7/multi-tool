@@ -140,8 +140,9 @@ async def run_tool_task(task_id: str, tool_func, params: dict):
     try:
         
         async for event in tool_func(params):
-            if hasattr(event, "to_dict"):
-                event = event.to_dict()
+            if not isinstance(event, dict):
+                if hasattr(event, "to_dict"):
+                    event = event.to_dict()
             await queue.put(event)
             
             if event.get("type") in ("success", "error"):
