@@ -957,3 +957,11 @@ body.theme-pink {
     text-shadow: 0 0 6px rgba(234, 179, 8, 0.5);
 }
 
+
+/* Accessibility focus styles for custom interactive elements */
+.theme-dot:focus-visible,
+.category-header:focus-visible,
+.nav-item:focus-visible {
+    outline: 2px solid var(--border-glass-focus);
+    outline-offset: 2px;
+}

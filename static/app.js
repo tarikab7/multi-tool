@@ -31,9 +31,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     
     categoryHeaders.forEach(header => {
-        header.addEventListener("click", () => {
+        const toggleCategory = () => {
             const category = header.parentElement;
             category.classList.toggle("collapsed");
+            header.setAttribute("aria-expanded", !category.classList.contains("collapsed"));
+        };
+
+        header.addEventListener("click", toggleCategory);
+
+        header.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggleCategory();
+            }
         });
     });
 
