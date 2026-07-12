@@ -687,10 +687,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (btnVerifySettings) {
         btnVerifySettings.addEventListener("click", async () => {
-            btnVerifySettings.innerText = "Verifying...";
+            const btnText = document.getElementById("verify-btn-text");
+            const btnLoading = document.getElementById("verify-loading");
+            
+            btnText.innerText = "Verifying...";
+            btnLoading.style.display = "inline";
             btnVerifySettings.disabled = true;
             settingsResultsBlock.style.display = "block";
-            settingsResultsContent.innerHTML = "<i>Running API checks against Spotify, YouTube, and Last.fm...</i>";
+            settingsResultsContent.innerHTML = "<div style='color: var(--text-muted)'><i>Running concurrent API checks against Spotify, YouTube, and Last.fm...</i></div>";
 
             try {
                 const res = await fetch("/api/settings/verify");
@@ -701,36 +705,37 @@ document.addEventListener("DOMContentLoaded", () => {
                     
                     const spStat = data.spotify;
                     const spColor = spStat === "valid" ? "var(--color-green)" : (spStat === "missing" ? "var(--text-muted)" : "var(--color-red)");
-                    html += `<div style="color: ${spColor}">Spotify: ${spStat.toUpperCase()}</div>`;
+                    html += `<div style="color: ${spColor}; display: flex; align-items: center; gap: 8px;"><strong>Spotify:</strong> <span>${spStat.toUpperCase()}</span></div>`;
 
                     
                     const ytArr = data.youtube || [];
                     if (ytArr.length === 0) {
-                        html += `<div style="color: var(--text-muted)">YouTube: MISSING</div>`;
+                        html += `<div style="color: var(--text-muted); display: flex; align-items: center; gap: 8px;"><strong>YouTube:</strong> <span>MISSING</span></div>`;
                     } else if (ytArr.length === 1 && ytArr[0] === "missing") {
-                        html += `<div style="color: var(--text-muted)">YouTube: MISSING</div>`;
+                        html += `<div style="color: var(--text-muted); display: flex; align-items: center; gap: 8px;"><strong>YouTube:</strong> <span>MISSING</span></div>`;
                     } else {
-                        html += `<div>YouTube Keys:</div>`;
+                        html += `<div style="color: var(--text-main);"><strong>YouTube Keys:</strong></div>`;
                         ytArr.forEach((stat, idx) => {
                             const c = stat === "valid" ? "var(--color-green)" : (stat === "missing" ? "var(--text-muted)" : "var(--color-red)");
-                            html += `<div style="color: ${c}; padding-left: 15px;">Key ${idx+1}: ${stat.toUpperCase()}</div>`;
+                            html += `<div style="color: ${c}; padding-left: 20px; border-left: 2px solid rgba(255,255,255,0.1); margin-left: 10px;">Key ${idx+1}: ${stat.toUpperCase()}</div>`;
                         });
                     }
 
                     
                     const lfmStat = data.lastfm;
                     const lfmColor = lfmStat === "valid" ? "var(--color-green)" : (lfmStat === "missing" ? "var(--text-muted)" : "var(--color-red)");
-                    html += `<div style="color: ${lfmColor}">Last.fm: ${lfmStat.toUpperCase()}</div>`;
+                    html += `<div style="color: ${lfmColor}; display: flex; align-items: center; gap: 8px;"><strong>Last.fm:</strong> <span>${lfmStat.toUpperCase()}</span></div>`;
 
                     settingsResultsContent.innerHTML = html;
                     appendLog("System", "Settings verification completed.", "system-line");
                 } else {
-                    settingsResultsContent.innerHTML = "<span style='color: var(--color-red)'>Server error during verification.</span>";
+                    settingsResultsContent.innerHTML = "<div style='color: var(--color-red)'>Server error during verification.</div>";
                 }
             } catch (e) {
-                settingsResultsContent.innerHTML = `<span style='color: var(--color-red)'>Network error: ${e.message}</span>`;
+                settingsResultsContent.innerHTML = `<div style='color: var(--color-red)'>Network error: ${e.message}</div>`;
             } finally {
-                btnVerifySettings.innerText = "Verify Keys";
+                btnText.innerText = "Verify Keys";
+                btnLoading.style.display = "none";
                 btnVerifySettings.disabled = false;
             }
         });
