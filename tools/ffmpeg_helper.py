@@ -72,10 +72,15 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
         await proc.wait()
         if proc.returncode != 0:
             yield {"type": "error", "message": f"FFmpeg failed: {last_error_line}"}
+    except asyncio.CancelledError:
+        pass
     finally:
         if proc.returncode is None:
             try:
                 proc.kill()
             except OSError:
                 pass
-            await proc.wait()
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=5.0)
+            except asyncio.TimeoutError:
+                pass
