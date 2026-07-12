@@ -47,27 +47,46 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
     last_error_line = ""
 
     try:
+        buffer = bytearray()
         while True:
-            try:
-                line_bytes = await proc.stderr.readuntil(b'\r')
-            except asyncio.exceptions.IncompleteReadError as e:
-                line_bytes = e.partial
-            except asyncio.exceptions.LimitOverrunError:
-                line_bytes = await proc.stderr.read(4096)
-
-            if not line_bytes:
+            chunk = await proc.stderr.read(4096)
+            if not chunk:
+                if buffer:
+                    line = buffer.decode('utf-8', errors='replace').strip()
+                    if line:
+                        last_error_line = line
+                        match = time_regex.search(line)
+                        if match:
+                            time_str = match.group(1)
+                            elapsed = parse_time_to_seconds(time_str)
+                            if duration > 0:
+                                percent = min(100.0, (elapsed / duration) * 100)
+                                yield {"type": "progress", "progress": percent}
                 break
 
-            line = line_bytes.decode('utf-8', errors='replace').strip()
-            if line:
-                last_error_line = line
-                match = time_regex.search(line)
-                if match:
-                    time_str = match.group(1)
-                    elapsed = parse_time_to_seconds(time_str)
-                    if duration > 0:
-                        percent = min(100.0, (elapsed / duration) * 100)
-                        yield {"type": "progress", "progress": percent}
+            buffer.extend(chunk)
+            while b'\r' in buffer or b'\n' in buffer:
+                r_idx = buffer.find(b'\r')
+                n_idx = buffer.find(b'\n')
+                
+                if r_idx != -1 and n_idx != -1:
+                    idx = min(r_idx, n_idx)
+                else:
+                    idx = max(r_idx, n_idx)
+                
+                line_bytes = buffer[:idx]
+                buffer = buffer[idx+1:]
+                
+                line = line_bytes.decode('utf-8', errors='replace').strip()
+                if line:
+                    last_error_line = line
+                    match = time_regex.search(line)
+                    if match:
+                        time_str = match.group(1)
+                        elapsed = parse_time_to_seconds(time_str)
+                        if duration > 0:
+                            percent = min(100.0, (elapsed / duration) * 100)
+                            yield {"type": "progress", "progress": percent}
 
         await proc.wait()
         if proc.returncode != 0:
