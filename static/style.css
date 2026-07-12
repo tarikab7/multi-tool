@@ -131,6 +131,14 @@ body {
     box-shadow: 0 0 12px var(--glow-purple);
 }
 
+/* Focus visible styles for accessibility */
+button:focus-visible,
+.theme-dot:focus-visible,
+.nav-item:focus-visible {
+    outline: 2px solid var(--color-purple);
+    outline-offset: 2px;
+}
+
 
 .sidebar-nav {
     flex-grow: 1;
