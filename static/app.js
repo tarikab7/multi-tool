@@ -696,6 +696,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 const res = await fetch("/api/settings/verify");
                 if (res.ok) {
                     const data = await res.json();
+                    if (data.error) {
+                        settingsResultsContent.innerHTML = `<span style='color: var(--color-red)'>Configuration Error: ${data.details}</span>`;
+                        return;
+                    }
                     let html = "";
 
                     
