@@ -31,9 +31,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     
     categoryHeaders.forEach(header => {
+        // Accessibility attributes
+        header.setAttribute("role", "button");
+        header.setAttribute("tabindex", "0");
+        header.setAttribute("aria-expanded", "true");
+
         header.addEventListener("click", () => {
             const category = header.parentElement;
-            category.classList.toggle("collapsed");
+            const isCollapsed = category.classList.toggle("collapsed");
+            header.setAttribute("aria-expanded", !isCollapsed);
+        });
+
+        header.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                header.click();
+            }
         });
     });
 
@@ -550,12 +563,15 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (item.querySelector(".btn-pin-favorite")) return;
             
+            const isPinned = favorites.includes(tool);
             const star = document.createElement("button");
             star.type = "button";
             star.className = "btn-pin-favorite";
-            star.innerHTML = favorites.includes(tool) ? "★" : "☆";
-            star.title = "Pin to Favorites";
-            if (favorites.includes(tool)) star.classList.add("pinned");
+            star.innerHTML = isPinned ? "★" : "☆";
+            star.title = isPinned ? "Unpin from Favorites" : "Pin to Favorites";
+            star.setAttribute("aria-label", isPinned ? "Unpin from Favorites" : "Pin to Favorites");
+            star.setAttribute("aria-pressed", isPinned.toString());
+            if (isPinned) star.classList.add("pinned");
             
             item.appendChild(star);
             
@@ -570,6 +586,7 @@ document.addEventListener("DOMContentLoaded", () => {
     
     function toggleFavorite(tool, starBtn) {
         const index = favorites.indexOf(tool);
+        let isPinned = false;
         if (index > -1) {
             favorites.splice(index, 1);
             starBtn.innerHTML = "☆";
@@ -579,18 +596,25 @@ document.addEventListener("DOMContentLoaded", () => {
             favorites.push(tool);
             starBtn.innerHTML = "★";
             starBtn.classList.add("pinned");
+            isPinned = true;
             appendLog("System", `Pinned to Favorites: ${tool}`, "system-line");
         }
         localStorage.setItem("multitool-favorites", JSON.stringify(favorites));
         
         
         document.querySelectorAll(`.nav-item[data-tool="${tool}"] .btn-pin-favorite`).forEach(btn => {
-            if (favorites.includes(tool)) {
+            if (isPinned) {
                 btn.innerHTML = "★";
                 btn.classList.add("pinned");
+                btn.title = "Unpin from Favorites";
+                btn.setAttribute("aria-label", "Unpin from Favorites");
+                btn.setAttribute("aria-pressed", "true");
             } else {
                 btn.innerHTML = "☆";
                 btn.classList.remove("pinned");
+                btn.title = "Pin to Favorites";
+                btn.setAttribute("aria-label", "Pin to Favorites");
+                btn.setAttribute("aria-pressed", "false");
             }
         });
         
@@ -802,6 +826,7 @@ document.addEventListener("DOMContentLoaded", () => {
             browseBtn.className = "btn-browse-folder";
             browseBtn.innerHTML = "📁";
             browseBtn.title = "Browse file/folder";
+            browseBtn.setAttribute("aria-label", "Browse file or folder");
             wrapper.appendChild(browseBtn);
             
             browseBtn.addEventListener("click", () => {
