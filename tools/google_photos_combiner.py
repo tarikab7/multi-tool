@@ -3,6 +3,7 @@ import json
 import shutil
 import tempfile
 import asyncio
+from tools.ffmpeg_helper import run_ffmpeg_with_progress, get_media_duration
 import subprocess
 from datetime import datetime
 from PIL import Image, UnidentifiedImageError
@@ -134,14 +135,13 @@ async def add_metadata_to_video(video_path, creation_time, photo_taken_time, tit
 
         cmd = ['ffmpeg', '-y', '-i', video_path, '-codec', 'copy'] + metadata_cmd + ['-map', '0', temp_path]
         
-        process = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
-        await process.communicate()
-
-        if process.returncode == 0:
+        duration = await get_media_duration(video_path)
+        has_error = False
+        async for update in run_ffmpeg_with_progress(cmd, duration):
+            if update["type"] == "error":
+                has_error = True
+                
+        if not has_error:
             shutil.move(temp_path, video_path)
             return True
         else:

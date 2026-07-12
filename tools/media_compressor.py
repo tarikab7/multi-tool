@@ -1,25 +1,9 @@
 import os
 import json
 import asyncio
+from tools.ffmpeg_helper import run_ffmpeg_with_progress, get_media_duration
 import subprocess
 
-async def get_video_duration(filepath):
-    cmd = [
-        'ffprobe', '-v', 'error', 
-        '-show_entries', 'format=duration', 
-        '-of', 'default=noprint_wrappers=1:nokey=1', 
-        filepath
-    ]
-    try:
-        process = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
-        stdout, _ = await process.communicate()
-        return float(stdout.decode('utf-8').strip())
-    except Exception:
-        return 0.0
 
 async def run(params: dict):
     input_path = params.get("input_path", "").strip()
@@ -42,7 +26,7 @@ async def run(params: dict):
         return
 
     if not output_folder:
-        output_folder = os.path.dirname(input_path)
+        output_folder = os.path.dirname(input_path) or '.'
     else:
         output_folder = os.path.expanduser(output_folder)
     os.makedirs(output_folder, exist_ok=True)
@@ -52,7 +36,7 @@ async def run(params: dict):
     output_file = os.path.join(output_folder, f"{name}-compressed{ext}")
 
     yield {"type": "log", "message": f"Analyzing file: {filename}"}
-    duration = await get_video_duration(input_path)
+    duration = await get_media_duration(input_path)
 
     if duration <= 0:
         yield {"type": "error", "message": "Could not determine media duration."}
@@ -87,15 +71,20 @@ async def run(params: dict):
     ]
     
     try:
-        process1 = await asyncio.create_subprocess_exec(
-            *pass1_cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
-        await process1.communicate()
-        yield {"type": "progress", "percent": 50.0}
-
+        has_error = False
+        async for update in run_ffmpeg_with_progress(pass1_cmd, duration):
+            if update["type"] == "progress":
+                yield {"type": "progress", "percent": update["progress"] / 2.0}
+            elif update["type"] == "error":
+                has_error = True
+                yield {"type": "error", "message": f"Compression failed in pass 1: {update['message'][:200]}..."}
+            else:
+                yield update
         
+        if has_error:
+            return
+
+        yield {"type": "progress", "percent": 50.0}
         yield {"type": "log", "message": "Starting compression pass 2..."}
         pass2_cmd = [
             'ffmpeg', '-y', '-i', input_path,
@@ -104,26 +93,25 @@ async def run(params: dict):
             output_file
         ]
         
-        process2 = await asyncio.create_subprocess_exec(
-            *pass2_cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
-        _, stderr = await process2.communicate()
-        
-        
+        has_error = False
+        async for update in run_ffmpeg_with_progress(pass2_cmd, duration):
+            if update["type"] == "progress":
+                yield {"type": "progress", "percent": 50.0 + update["progress"] / 2.0}
+            elif update["type"] == "error":
+                has_error = True
+                yield {"type": "error", "message": f"Compression failed in pass 2: {update['message'][:200]}..."}
+            else:
+                yield update
+                
         if os.path.exists("ffmpeg2pass-0.log"):
             os.remove("ffmpeg2pass-0.log")
         if os.path.exists("ffmpeg2pass-0.log.mbtree"):
             os.remove("ffmpeg2pass-0.log.mbtree")
 
-        if process2.returncode == 0:
+        if not has_error:
             yield {"type": "progress", "percent": 100.0}
             yield {"type": "log", "message": f"Saved compressed file: {output_file}"}
             yield {"type": "success", "message": f"Successfully compressed {filename} to {target_mb}MB target."}
-        else:
-            err_msg = stderr.decode('utf-8', errors='ignore')
-            yield {"type": "error", "message": f"Compression failed: {err_msg[:200]}..."}
             
     except Exception as e:
         yield {"type": "error", "message": f"Compression execution failed: {str(e)}"}

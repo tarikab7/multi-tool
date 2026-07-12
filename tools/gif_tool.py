@@ -1,5 +1,6 @@
 import os
 import asyncio
+from tools.ffmpeg_helper import run_ffmpeg_with_progress, get_media_duration
 import subprocess
 
 async def run(params: dict):
@@ -38,20 +39,21 @@ async def run(params: dict):
         cmd = ['ffmpeg', '-y', '-i', input_path, '-filter_complex', filter_str, output_path]
         
         try:
-            process = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE
-            )
-            _, stderr = await process.communicate()
+            duration = await get_media_duration(input_path)
+            has_error = False
+            async for update in run_ffmpeg_with_progress(cmd, duration):
+                if update["type"] == "progress":
+                    yield {"type": "progress", "percent": update["progress"]}
+                elif update["type"] == "error":
+                    has_error = True
+                    yield {"type": "error", "message": f"GIF generation failed: {update['message'][:200]}..."}
+                else:
+                    yield update
             
-            if process.returncode == 0:
+            if not has_error:
                 yield {"type": "progress", "percent": 100.0}
                 yield {"type": "log", "message": f"Saved GIF to: {output_path}"}
                 yield {"type": "success", "message": "Successfully created GIF."}
-            else:
-                err = stderr.decode('utf-8', errors='ignore')
-                yield {"type": "error", "message": f"GIF generation failed: {err[:200]}..."}
         except Exception as e:
             yield {"type": "error", "message": f"Failed to run ffmpeg: {str(e)}"}
             
@@ -65,20 +67,21 @@ async def run(params: dict):
         cmd = ['ffmpeg', '-y', '-i', input_path, '-vsync', '0', out_pattern]
         
         try:
-            process = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE
-            )
-            _, stderr = await process.communicate()
+            duration = await get_media_duration(input_path)
+            has_error = False
+            async for update in run_ffmpeg_with_progress(cmd, duration):
+                if update["type"] == "progress":
+                    yield {"type": "progress", "percent": update["progress"]}
+                elif update["type"] == "error":
+                    has_error = True
+                    yield {"type": "error", "message": f"Frame extraction failed: {update['message'][:200]}..."}
+                else:
+                    yield update
             
-            if process.returncode == 0:
+            if not has_error:
                 count = len([f for f in os.listdir(output_path) if f.startswith("frame_")])
                 yield {"type": "progress", "percent": 100.0}
                 yield {"type": "log", "message": f"Extracted {count} frame(s) as PNG."}
                 yield {"type": "success", "message": f"Successfully extracted {count} frames."}
-            else:
-                err = stderr.decode('utf-8', errors='ignore')
-                yield {"type": "error", "message": f"Frame extraction failed: {err[:200]}..."}
         except Exception as e:
             yield {"type": "error", "message": f"Failed to run ffmpeg: {str(e)}"}

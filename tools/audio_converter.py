@@ -1,6 +1,7 @@
 import os
 import subprocess
 import asyncio
+from tools.ffmpeg_helper import run_ffmpeg_with_progress, get_media_duration
 
 async def run(params: dict):
     input_path = params.get("input_path", "").strip()
@@ -67,21 +68,22 @@ async def run(params: dict):
         ]
 
         try:
-            
-            process = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE
-            )
-            
-            stdout, stderr = await process.communicate()
-            
-            if process.returncode == 0:
+            duration = await get_media_duration(filepath)
+            has_error = False
+            async for update in run_ffmpeg_with_progress(cmd, duration):
+                if update["type"] == "progress":
+                    progress_percent = ((idx - 1) / total_files * 100) + (update["progress"] / total_files)
+                    yield {"type": "progress", "percent": progress_percent}
+                elif update["type"] == "error":
+                    has_error = True
+                    yield {"type": "log", "message": f"Failed converting '{filename}': {update['message'][:300]}..."}
+                else:
+                    yield update
+                    
+            if not has_error:
                 processed_count += 1
                 yield {"type": "log", "message": f"Successfully saved to: {out_filepath}"}
-            else:
-                err_msg = stderr.decode('utf-8', errors='ignore')
-                yield {"type": "log", "message": f"Failed converting '{filename}': {err_msg[:300]}..."}
+                
         except Exception as e:
             yield {"type": "log", "message": f"Error executing ffmpeg for '{filename}': {str(e)}"}
 
