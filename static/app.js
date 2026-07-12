@@ -901,4 +901,19 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+    const dupActionSelect = document.getElementById("dup-action");
+    if (dupActionSelect) {
+        dupActionSelect.addEventListener("change", (e) => {
+            const minSizeInput = document.getElementById("dup-min-size");
+            const btnSubmit = document.querySelector("#form-duplicate_finder .btn-run");
+            if (e.target.value === "restore") {
+                if (minSizeInput) minSizeInput.disabled = true;
+                if (btnSubmit) btnSubmit.innerText = "Restore from Manifest";
+            } else {
+                if (minSizeInput) minSizeInput.disabled = false;
+                if (btnSubmit) btnSubmit.innerText = "Scan for Duplicates";
+            }
+        });
+    }
 });
