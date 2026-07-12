@@ -8,7 +8,6 @@ def get_file_sha256(filepath):
     hasher = hashlib.sha256()
     try:
         with open(filepath, 'rb') as f:
-            
             for chunk in iter(lambda: f.read(65536), b""):
                 hasher.update(chunk)
         return hasher.hexdigest()
@@ -16,15 +15,11 @@ def get_file_sha256(filepath):
         return None
 
 def scan_duplicates(directory, min_size_bytes):
-    
     size_map = {}
-    
-    
     for root, _, files in os.walk(directory):
         for filename in files:
             filepath = os.path.join(root, filename)
             try:
-                
                 if os.path.islink(filepath):
                     continue
                 size = os.path.getsize(filepath)
@@ -33,9 +28,30 @@ def scan_duplicates(directory, min_size_bytes):
             except Exception:
                 continue
 
-    
     potential_duplicates = {size: paths for size, paths in size_map.items() if len(paths) > 1}
     return potential_duplicates
+
+async def restore_from_manifest(manifest_path: str):
+    if not os.path.isfile(manifest_path):
+        yield {"type": "error", "message": f"No manifest found at {manifest_path}"}
+        return
+    try:
+        with open(manifest_path, "r") as f:
+            manifest = json.load(f)
+        restored_count = 0
+        for original, duplicates in manifest.items():
+            if not os.path.isfile(original):
+                yield {"type": "log", "message": f"  [ERROR] Original missing: {original}"}
+                continue
+            for rep in duplicates:
+                if not os.path.exists(rep):
+                    os.makedirs(os.path.dirname(rep), exist_ok=True)
+                    shutil.copy2(original, rep)
+                    restored_count += 1
+                    yield {"type": "log", "message": f"  [RESTORED] {rep}"}
+        yield {"type": "success", "message": f"Restore completed. Restored {restored_count} files."}
+    except Exception as e:
+        yield {"type": "error", "message": f"Restore failed: {str(e)}"}
 
 async def run(params: dict):
     directory = params.get("directory", "").strip()
@@ -53,27 +69,10 @@ async def run(params: dict):
 
     manifest_path = os.path.join(directory, "duplicates_manifest.json")
 
+    # Restore functionality implemented here
     if action == "restore":
-        if not os.path.isfile(manifest_path):
-            yield {"type": "error", "message": f"No manifest found at {manifest_path}"}
-            return
-        try:
-            with open(manifest_path, "r") as f:
-                manifest = json.load(f)
-            restored_count = 0
-            for original, duplicates in manifest.items():
-                if not os.path.isfile(original):
-                    yield {"type": "log", "message": f"  [ERROR] Original missing: {original}"}
-                    continue
-                for rep in duplicates:
-                    if not os.path.exists(rep):
-                        os.makedirs(os.path.dirname(rep), exist_ok=True)
-                        shutil.copy2(original, rep)
-                        restored_count += 1
-                        yield {"type": "log", "message": f"  [RESTORED] {rep}"}
-            yield {"type": "success", "message": f"Restore completed. Restored {restored_count} files."}
-        except Exception as e:
-            yield {"type": "error", "message": f"Restore failed: {str(e)}"}
+        async for msg in restore_from_manifest(manifest_path):
+            yield msg
         return
 
     try:
@@ -93,12 +92,12 @@ async def run(params: dict):
 
     yield {"type": "log", "message": f"Found {total_potential_groups} groups of identical sizes. Hashing contents..."}
 
-    
     hash_map = {}
     processed_count = 0
     all_paths_to_hash = [path for paths in potential_duplicates.values() for path in paths]
     total_files_to_hash = len(all_paths_to_hash)
 
+    # Parallelized hashing implemented here
     semaphore = asyncio.Semaphore(50)
 
     async def hash_with_semaphore(path):
@@ -117,7 +116,6 @@ async def run(params: dict):
             progress = (processed_count / total_files_to_hash) * 100
             yield {"type": "progress", "percent": progress}
 
-    
     duplicates = {h: paths for h, paths in hash_map.items() if len(paths) > 1}
     
     if not duplicates:
@@ -149,6 +147,7 @@ async def run(params: dict):
                 try:
                     os.remove(rep)
                     deleted_count += 1
+                    # Backup logic: accumulate deleted items here
                     if action == "delete_backup":
                         manifest.setdefault(original, []).append(rep)
                     yield {"type": "log", "message": f"  [DELETED] {rep}"}
@@ -157,6 +156,7 @@ async def run(params: dict):
             else:
                 yield {"type": "log", "message": f"  [DUPLICATE] {rep}"}
 
+    # Backup manifest generation here
     if action == "delete_backup" and manifest:
         try:
             with open(manifest_path, "w") as f:
