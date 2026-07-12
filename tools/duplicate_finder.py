@@ -71,6 +71,12 @@ async def run(params: dict):
                         shutil.copy2(original, rep)
                         restored_count += 1
                         yield {"type": "log", "message": f"  [RESTORED] {rep}"}
+            if restored_count > 0:
+                try:
+                    os.remove(manifest_path)
+                    yield {"type": "log", "message": f"Backup manifest deleted after restore: {manifest_path}"}
+                except Exception as e:
+                    pass
             yield {"type": "success", "message": f"Restore completed. Restored {restored_count} files."}
         except Exception as e:
             yield {"type": "error", "message": f"Restore failed: {str(e)}"}
@@ -159,8 +165,24 @@ async def run(params: dict):
 
     if action == "delete_backup" and manifest:
         try:
+            if os.path.exists(manifest_path):
+                with open(manifest_path, "r") as f:
+                    try:
+                        existing_manifest = json.load(f)
+                    except json.JSONDecodeError:
+                        existing_manifest = {}
+                for orig, reps in manifest.items():
+                    if orig in existing_manifest:
+                        existing_manifest[orig].extend(reps)
+                        existing_manifest[orig] = list(set(existing_manifest[orig]))
+                    else:
+                        existing_manifest[orig] = reps
+                manifest_to_save = existing_manifest
+            else:
+                manifest_to_save = manifest
+
             with open(manifest_path, "w") as f:
-                json.dump(manifest, f, indent=4)
+                json.dump(manifest_to_save, f, indent=4)
             yield {"type": "log", "message": f"Backup manifest saved to {manifest_path}"}
         except Exception as e:
             yield {"type": "error", "message": f"Failed to save backup manifest: {str(e)}"}
