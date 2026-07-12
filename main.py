@@ -28,6 +28,7 @@ active_tasks: Dict[str, Dict[str, Any]] = {}
 
 from pydantic import field_validator
 
+# Daily verification update
 class Settings(BaseModel):
     spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
     spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
