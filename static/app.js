@@ -550,12 +550,15 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (item.querySelector(".btn-pin-favorite")) return;
             
+            const isPinned = favorites.includes(tool);
             const star = document.createElement("button");
             star.type = "button";
             star.className = "btn-pin-favorite";
-            star.innerHTML = favorites.includes(tool) ? "★" : "☆";
-            star.title = "Pin to Favorites";
-            if (favorites.includes(tool)) star.classList.add("pinned");
+            star.innerHTML = isPinned ? "★" : "☆";
+            star.title = isPinned ? "Unpin from Favorites" : "Pin to Favorites";
+            star.setAttribute("aria-label", isPinned ? "Unpin from Favorites" : "Pin to Favorites");
+            star.setAttribute("aria-pressed", isPinned ? "true" : "false");
+            if (isPinned) star.classList.add("pinned");
             
             item.appendChild(star);
             
@@ -573,11 +576,17 @@ document.addEventListener("DOMContentLoaded", () => {
         if (index > -1) {
             favorites.splice(index, 1);
             starBtn.innerHTML = "☆";
+            starBtn.title = "Pin to Favorites";
+            starBtn.setAttribute("aria-label", "Pin to Favorites");
+            starBtn.setAttribute("aria-pressed", "false");
             starBtn.classList.remove("pinned");
             appendLog("System", `Unpinned from Favorites: ${tool}`, "system-line");
         } else {
             favorites.push(tool);
             starBtn.innerHTML = "★";
+            starBtn.title = "Unpin from Favorites";
+            starBtn.setAttribute("aria-label", "Unpin from Favorites");
+            starBtn.setAttribute("aria-pressed", "true");
             starBtn.classList.add("pinned");
             appendLog("System", `Pinned to Favorites: ${tool}`, "system-line");
         }
@@ -802,6 +811,7 @@ document.addEventListener("DOMContentLoaded", () => {
             browseBtn.className = "btn-browse-folder";
             browseBtn.innerHTML = "📁";
             browseBtn.title = "Browse file/folder";
+            browseBtn.setAttribute("aria-label", "Browse file or folder");
             wrapper.appendChild(browseBtn);
             
             browseBtn.addEventListener("click", () => {
