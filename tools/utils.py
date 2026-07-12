@@ -1,4 +1,5 @@
 class ToolEvent:
+    """A standardized event object for tool execution."""
     def __init__(self, type: str, **kwargs):
         self.type = type
         self.data = kwargs
@@ -9,6 +10,7 @@ class ToolEvent:
         return d
 
 def yield_log(msg: str) -> ToolEvent:
+    """Returns a log event."""
     return ToolEvent(type="log", message=msg)
 
 def yield_progress(percent: float) -> ToolEvent:
