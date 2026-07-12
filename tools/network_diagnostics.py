@@ -2,6 +2,7 @@ import os
 import requests
 import asyncio
 import subprocess
+from tools.utils import yield_log, yield_error, yield_progress, yield_success
 
 def query_doh_record(domain, record_type):
     url = "https://cloudflare-dns.com/dns-query"
@@ -62,65 +63,65 @@ async def run(params: dict):
 
     if op_type == "ping":
         if not host:
-            yield {"type": "error", "message": "Host address is required for Ping test."}
+            yield yield_error("Host address is required for Ping test.")
             return
-        yield {"type": "log", "message": f"Pinging target host '{host}'..."}
+        yield yield_log(f"Pinging target host '{host}'...")
         success, output = await run_ping(host)
         
         
         for line in output.splitlines():
             if line.strip():
-                yield {"type": "log", "message": line}
+                yield yield_log(line)
                 
-        yield {"type": "progress", "percent": 100.0}
+        yield yield_progress(100.0)
         if success:
-            yield {"type": "success", "message": "Ping response received successfully."}
+            yield yield_success("Ping response received successfully.")
         else:
-            yield {"type": "error", "message": "Failed to receive response from host."}
+            yield yield_error("Failed to receive response from host.")
             
     elif op_type == "dns":
         if not host:
-            yield {"type": "error", "message": "Domain is required for DNS lookup."}
+            yield yield_error("Domain is required for DNS lookup.")
             return
-        yield {"type": "log", "message": f"Querying Cloudflare DNS-over-HTTPS (DoH) for '{host}'..."}
+        yield yield_log(f"Querying Cloudflare DNS-over-HTTPS (DoH) for '{host}'...")
         
         record_types = ["A", "AAAA", "MX", "TXT", "NS"]
         loop = asyncio.get_running_loop()
         
         for idx, rec_type in enumerate(record_types, 1):
-            yield {"type": "log", "message": f"Fetching {rec_type} records..."}
+            yield yield_log(f"Fetching {rec_type} records...")
             results = await loop.run_in_executor(None, query_doh_record, host, rec_type)
             if results:
                 for res in results:
-                    yield {"type": "log", "message": f"  [DNS] {res}"}
+                    yield yield_log(f"  [DNS] {res}")
             else:
-                yield {"type": "log", "message": f"  [DNS] No active {rec_type} records found."}
+                yield yield_log(f"  [DNS] No active {rec_type} records found.")
                 
             progress = (idx / len(record_types)) * 100
-            yield {"type": "progress", "percent": progress}
+            yield yield_progress(progress)
             
-        yield {"type": "success", "message": "DNS records retrieved successfully."}
+        yield yield_success("DNS records retrieved successfully.")
 
     else:
         
         lookup_type = f"IP: {host}" if host else "Self (Your public IP)"
-        yield {"type": "log", "message": f"Retrieving geographical location details for {lookup_type}..."}
+        yield yield_log(f"Retrieving geographical location details for {lookup_type}...")
         
         loop = asyncio.get_running_loop()
         data = await loop.run_in_executor(None, query_geoip, host)
         
-        yield {"type": "progress", "percent": 100.0}
+        yield yield_progress(100.0)
         
         if "error" in data:
-            yield {"type": "error", "message": f"Geo-IP lookup failed: {data['error']}"}
+            yield yield_error(f"Geo-IP lookup failed: {data['error']}")
         elif "ip" in data:
-            yield {"type": "log", "message": f"IP Address:  {data.get('ip')}"}
-            yield {"type": "log", "message": f"Country:     {data.get('country_name')} ({data.get('country_code')})"}
-            yield {"type": "log", "message": f"Region/City: {data.get('region')} / {data.get('city')}"}
-            yield {"type": "log", "message": f"Latitude:    {data.get('latitude')}"}
-            yield {"type": "log", "message": f"Longitude:   {data.get('longitude')}"}
-            yield {"type": "log", "message": f"ISP:         {data.get('org')}"}
-            yield {"type": "log", "message": f"ASN:         {data.get('asn')}"}
-            yield {"type": "success", "message": "Geo-IP lookup completed."}
+            yield yield_log(f"IP Address:  {data.get('ip')}")
+            yield yield_log(f"Country:     {data.get('country_name')} ({data.get('country_code')})")
+            yield yield_log(f"Region/City: {data.get('region')} / {data.get('city')}")
+            yield yield_log(f"Latitude:    {data.get('latitude')}")
+            yield yield_log(f"Longitude:   {data.get('longitude')}")
+            yield yield_log(f"ISP:         {data.get('org')}")
+            yield yield_log(f"ASN:         {data.get('asn')}")
+            yield yield_success("Geo-IP lookup completed.")
         else:
-            yield {"type": "error", "message": "Failed to parse Geo-IP details from response."}
+            yield yield_error("Failed to parse Geo-IP details from response.")

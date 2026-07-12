@@ -1,6 +1,7 @@
 import os
 import asyncio
 import subprocess
+from tools.utils import yield_log, yield_error, yield_progress, yield_success
 
 async def run(params: dict):
     video_path = params.get("video_path", "").strip()
@@ -8,18 +9,18 @@ async def run(params: dict):
     output_srt = params.get("output_srt", "").strip()
 
     if not video_path:
-        yield {"type": "error", "message": "Video file path is required."}
+        yield yield_error("Video file path is required.")
         return
 
     video_path = os.path.expanduser(video_path)
     if not os.path.isfile(video_path):
-        yield {"type": "error", "message": f"Video file '{video_path}' not found."}
+        yield yield_error(f"Video file '{video_path}' not found.")
         return
 
     try:
         track_index = int(track_index)
     except ValueError:
-        yield {"type": "error", "message": "Track index must be an integer."}
+        yield yield_error("Track index must be an integer.")
         return
 
     if not output_srt:
@@ -29,7 +30,7 @@ async def run(params: dict):
     else:
         output_srt = os.path.expanduser(output_srt)
 
-    yield {"type": "log", "message": f"Extracting subtitle track {track_index} from '{os.path.basename(video_path)}'..."}
+    yield yield_log(f"Extracting subtitle track {track_index} from '{os.path.basename(video_path)}'...")
 
     cmd = [
         'ffmpeg', '-y',
@@ -47,11 +48,11 @@ async def run(params: dict):
         _, stderr = await process.communicate()
 
         if process.returncode == 0:
-            yield {"type": "progress", "percent": 100.0}
-            yield {"type": "log", "message": f"Subtitles saved to: {output_srt}"}
-            yield {"type": "success", "message": "Subtitle track successfully extracted."}
+            yield yield_progress(100.0)
+            yield yield_log(f"Subtitles saved to: {output_srt}")
+            yield yield_success("Subtitle track successfully extracted.")
         else:
             err = stderr.decode('utf-8', errors='ignore')
-            yield {"type": "error", "message": f"Extraction failed (check if subtitle track exists): {err[:200]}..."}
+            yield yield_error(f"Extraction failed (check if subtitle track exists): {err[:200]}...")
     except Exception as e:
-        yield {"type": "error", "message": f"Failed to run ffmpeg subtitle extractor: {str(e)}"}
+        yield yield_error(f"Failed to run ffmpeg subtitle extractor: {str(e)}")
