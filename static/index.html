@@ -31,8 +31,8 @@
 </div>
 
 <div class="search-box">
-<span class="search-icon">🔍</span>
-<input id="tool-search" placeholder="Search tools..." type="text"/>
+<span class="search-icon" aria-hidden="true">🔍</span>
+<input id="tool-search" placeholder="Search tools..." type="text" aria-label="Search tools"/>
 </div>
 
 <nav class="sidebar-nav">
@@ -2416,11 +2416,11 @@
 <div class="modal-browser-content">
 <div class="modal-browser-header">
 <h3>📁 Select File or Directory</h3>
-<button class="modal-browser-close" id="btn-close-browser">×</button>
+<button class="modal-browser-close" id="btn-close-browser" aria-label="Close directory browser">×</button>
 </div>
 <div class="modal-browser-body">
 <div class="browser-path-container">
-<input id="browser-current-path" readonly="" type="text"/>
+<input id="browser-current-path" readonly="" type="text" aria-label="Current directory path"/>
 <button class="btn-browser-action" id="btn-browser-up">⬆️ Parent Folder</button>
 </div>
 <div class="browser-items-list" id="browser-items">
