@@ -1,3 +1,6 @@
 ## 2024-06-22 - [Theme Customizer Accessibility]
 **Learning:** Custom interactive elements designed as decorative theme switchers often lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`, `role="group"`), `tabindex="0"`, `aria-label`, and `aria-pressed` states makes them screen-reader friendly and keyboard navigable.
 **Action:** Always ensure that custom interactive UI elements, especially those acting as toggles or buttons (like `.theme-dot`), include appropriate ARIA roles, labels, dynamic states (`aria-pressed`), and mapped keyboard listeners (for `Enter` and `Space` keys).
+## 2024-06-29 - [Keyboard Navigable Interactive Elements]
+**Learning:** Adding keyboard support (Enter/Space) and missing aria associations (`aria-label`, `aria-expanded`, `aria-pressed`) to dynamically rendered or custom-styled elements (like category toggles and favorite pins) is essential for screen reader and keyboard accessibility, yet often overlooked when these elements are built entirely in JS.
+**Action:** Consistently review JavaScript-injected interactive components for missing standard button behaviors (like keyboard events, `tabindex`, and focus styles). Use `.focus-visible` to add accessible outlines that help keyboard users navigate seamlessly without muddying the click experience.
