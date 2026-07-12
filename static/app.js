@@ -658,10 +658,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function saveSettings() {
+        const ytKeys = document.getElementById("settings-youtube-api-keys").value.split(",").map(s => s.trim()).filter(s => s);
+        for (const key of ytKeys) {
+            if (!/^AIzaSy[a-zA-Z0-9_\-]{33}$/.test(key)) {
+                alert(`Error: Invalid YouTube API Key format for key '${key}'. Keys must start with AIzaSy and be exactly 39 characters long.`);
+                return;
+            }
+        }
+
         const payload = {
             spotify_client_id: document.getElementById("settings-spotify-client-id").value.trim(),
             spotify_client_secret: document.getElementById("settings-spotify-client-secret").value.trim(),
-            youtube_api_keys: document.getElementById("settings-youtube-api-keys").value.split(",").map(s => s.trim()).filter(s => s),
+            youtube_api_keys: ytKeys,
             last_fm_api_key: document.getElementById("settings-lastfm-api-key").value.trim()
         };
 
