@@ -26,13 +26,21 @@ CONFIG_FILE = os.path.join(os.path.dirname(__file__), "config.json")
 
 active_tasks: Dict[str, Dict[str, Any]] = {}
 
+import re
 from pydantic import field_validator
 
 class Settings(BaseModel):
-    spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
-    spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
+    spotify_client_id: str = Field(default="")
+    spotify_client_secret: str = Field(default="")
     youtube_api_keys: list[str] = Field(default_factory=list)
     last_fm_api_key: str = ""
+
+    @field_validator("spotify_client_id", "spotify_client_secret")
+    @classmethod
+    def validate_spotify_keys(cls, v: str) -> str:
+        if v and not re.match(r"^[a-fA-F0-9]{32}$", v):
+            raise ValueError("Spotify key must be exactly 32 hex characters.")
+        return v
 
     @field_validator("youtube_api_keys")
     @classmethod
@@ -111,7 +119,7 @@ async def verify_settings():
                 try:
                     r = await client.get(f"https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&key={k}", timeout=5.0)
                     
-                    yt_status.append("valid" if r.status_code in (200, 400, 403) else "invalid")
+                    yt_status.append("valid" if r.status_code in (200, 403) else "invalid")
                 except Exception:
                     yt_status.append("error")
             results["youtube"] = yt_status

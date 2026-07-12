@@ -676,8 +676,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 alert("Settings saved successfully.");
             } else {
                 const err = await res.json();
-                appendLog("System", `Failed to save settings: ${err.detail || 'Validation error'}`, "error-line");
-                alert(`Error: ${err.detail || 'Validation error'}`);
+                let errMsg = err.detail || 'Validation error';
+                if (Array.isArray(err.detail)) {
+                    errMsg = err.detail.map(e => e.msg).join(", ");
+                } else if (typeof err.detail === 'object') {
+                    errMsg = JSON.stringify(err.detail);
+                }
+                appendLog("System", `Failed to save settings: ${errMsg}`, "error-line");
+                alert(`Error: ${errMsg}`);
             }
         } catch (e) {
             appendLog("System", `Error saving settings: ${e.message}`, "error-line");
