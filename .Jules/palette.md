@@ -1,3 +1,6 @@
 ## 2024-06-22 - [Theme Customizer Accessibility]
 **Learning:** Custom interactive elements designed as decorative theme switchers often lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`, `role="group"`), `tabindex="0"`, `aria-label`, and `aria-pressed` states makes them screen-reader friendly and keyboard navigable.
 **Action:** Always ensure that custom interactive UI elements, especially those acting as toggles or buttons (like `.theme-dot`), include appropriate ARIA roles, labels, dynamic states (`aria-pressed`), and mapped keyboard listeners (for `Enter` and `Space` keys).
+## 2024-07-10 - [Dynamic ARIA Attributes for Toggle Buttons]
+**Learning:** When implementing toggleable icon-only buttons (like a favorites star), setting static ARIA labels is insufficient. Screen readers need to know the current state and the action that will happen when clicked. Using `aria-pressed` along with dynamically updating `aria-label` based on state significantly improves the experience.
+**Action:** When adding or updating toggle buttons created dynamically in JS, ensure `aria-pressed` reflects the boolean state and update `aria-label` when the state changes (e.g., toggling between "Pin to Favorites" and "Unpin from Favorites").
