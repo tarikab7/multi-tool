@@ -1,3 +1,4 @@
+"""Utility functions for tool events."""
 class ToolEvent:
     def __init__(self, type: str, **kwargs):
         self.type = type
