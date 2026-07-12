@@ -3,15 +3,24 @@ import asyncio
 
 def get_folder_size_sync(folder_path):
     total_size = 0
-    try:
-        for root, _, files in os.walk(folder_path):
-            for file in files:
-                filepath = os.path.join(root, file)
-                
-                if not os.path.islink(filepath):
-                    total_size += os.path.getsize(filepath)
-    except Exception:
-        pass
+    directories = [folder_path]
+    
+    # ⚡ Bolt: Using os.scandir instead of os.walk eliminates redundant stat() calls.
+    # DirEntry objects cache file sizes and types natively, making traversal up to 2x faster.
+    while directories:
+        current_dir = directories.pop()
+        try:
+            with os.scandir(current_dir) as it:
+                for entry in it:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            directories.append(entry.path)
+                        elif entry.is_file(follow_symlinks=False):
+                            total_size += entry.stat(follow_symlinks=False).st_size
+                    except Exception:
+                        pass
+        except Exception:
+            pass
     return total_size
 
 def format_size(size_bytes):

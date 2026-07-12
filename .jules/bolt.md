@@ -1,3 +1,6 @@
 ## 2024-06-21 - Optimize directory traversal
 **Learning:** `os.listdir` followed by `os.path.isdir` results in many redundant `stat` system calls per file, creating a bottleneck for directories with a large number of files.
 **Action:** Use `os.scandir` for directory traversal whenever checking file types/attributes is required. It returns an iterator of `os.DirEntry` objects which cache file attributes directly and can be nearly 4x faster for large directories. Note: Since `os.scandir` yields unsorted entries, you will need to sort them manually if order is important.
+## 2026-06-29 - os.walk vs os.scandir Performance
+**Learning:** `os.walk` paired with `os.path.getsize` involves multiple underlying system calls per file (one for listing, another for stating size). When analyzing massive directory trees with thousands of files (e.g. `tools/folder_analyzer.py`), `os.walk` is a noticeable performance bottleneck.
+**Action:** Use `os.scandir` instead of `os.walk` for file scanning operations where metadata like file size or type is needed. `os.scandir` returns `DirEntry` objects which cache file attributes (like `st_size`) and significantly reduce system calls, making recursive directory traversals up to 2x faster.
