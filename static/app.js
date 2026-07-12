@@ -230,6 +230,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             });
         }
+
+        const dupAction = document.getElementById("dup-action");
+        const dupMinSize = document.getElementById("dup-min-size");
+        if (dupAction && dupMinSize) {
+            const dupMinSizeGrp = dupMinSize.closest(".form-group");
+            dupAction.addEventListener("change", (e) => {
+                if (e.target.value === "restore") {
+                    if (dupMinSizeGrp) dupMinSizeGrp.style.display = "none";
+                } else {
+                    if (dupMinSizeGrp) dupMinSizeGrp.style.display = "block";
+                }
+            });
+            if (dupAction.value === "restore") {
+                if (dupMinSizeGrp) dupMinSizeGrp.style.display = "none";
+            }
+        }
     }
 
     
