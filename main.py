@@ -26,13 +26,14 @@ CONFIG_FILE = os.path.join(os.path.dirname(__file__), "config.json")
 
 active_tasks: Dict[str, Dict[str, Any]] = {}
 
+import re
 from pydantic import field_validator
 
 class Settings(BaseModel):
     spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
     spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
     youtube_api_keys: list[str] = Field(default_factory=list)
-    last_fm_api_key: str = ""
+    last_fm_api_key: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
 
     @field_validator("youtube_api_keys")
     @classmethod
@@ -88,15 +89,18 @@ async def verify_settings():
         client_id = config.get("spotify_client_id", "")
         client_secret = config.get("spotify_client_secret", "")
         if client_id and client_secret:
-            try:
-                auth_str = f"{client_id}:{client_secret}"
-                b64_auth_str = base64.b64encode(auth_str.encode()).decode()
-                headers = {"Authorization": f"Basic {b64_auth_str}"}
-                data = {"grant_type": "client_credentials"}
-                r = await client.post("https://accounts.spotify.com/api/token", headers=headers, data=data, timeout=5.0)
-                results["spotify"] = "valid" if r.status_code == 200 else "invalid"
-            except Exception:
-                results["spotify"] = "error"
+            if not re.match(r"^([a-fA-F0-9]{32})$", client_id) or not re.match(r"^([a-fA-F0-9]{32})$", client_secret):
+                results["spotify"] = "invalid"
+            else:
+                try:
+                    auth_str = f"{client_id}:{client_secret}"
+                    b64_auth_str = base64.b64encode(auth_str.encode()).decode()
+                    headers = {"Authorization": f"Basic {b64_auth_str}"}
+                    data = {"grant_type": "client_credentials"}
+                    r = await client.post("https://accounts.spotify.com/api/token", headers=headers, data=data, timeout=5.0)
+                    results["spotify"] = "valid" if r.status_code == 200 else "invalid"
+                except Exception:
+                    results["spotify"] = "error"
         else:
             results["spotify"] = "missing"
 
@@ -121,11 +125,14 @@ async def verify_settings():
         
         lfm_key = config.get("last_fm_api_key", "")
         if lfm_key:
-            try:
-                r = await client.get(f"http://ws.audioscrobbler.com/2.0/?method=track.search&track=test&api_key={lfm_key}&format=json", timeout=5.0)
-                results["lastfm"] = "valid" if r.status_code == 200 and "error" not in r.json() else "invalid"
-            except Exception:
-                results["lastfm"] = "error"
+            if not re.match(r"^([a-fA-F0-9]{32})$", lfm_key):
+                results["lastfm"] = "invalid"
+            else:
+                try:
+                    r = await client.get(f"http://ws.audioscrobbler.com/2.0/?method=track.search&track=test&api_key={lfm_key}&format=json", timeout=5.0)
+                    results["lastfm"] = "valid" if r.status_code == 200 and "error" not in r.json() else "invalid"
+                except Exception:
+                    results["lastfm"] = "error"
         else:
             results["lastfm"] = "missing"
 
