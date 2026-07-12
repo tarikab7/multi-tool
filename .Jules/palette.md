@@ -1,3 +1,3 @@
-## 2024-06-22 - [Theme Customizer Accessibility]
-**Learning:** Custom interactive elements designed as decorative theme switchers often lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`, `role="group"`), `tabindex="0"`, `aria-label`, and `aria-pressed` states makes them screen-reader friendly and keyboard navigable.
-**Action:** Always ensure that custom interactive UI elements, especially those acting as toggles or buttons (like `.theme-dot`), include appropriate ARIA roles, labels, dynamic states (`aria-pressed`), and mapped keyboard listeners (for `Enter` and `Space` keys).
+## 2024-06-26 - Keyboard Focus Accessibility in Custom UI
+**Learning:** Custom UI components without native outline styles lack keyboard accessibility out of the box. Adding `:focus-visible` with a custom outline (using the theme's cyan and purple colors) provides clear keyboard focus indicators while not disrupting the visual experience for mouse users.
+**Action:** Always check interactive elements (buttons, custom nav items, theme selectors) for explicit focus indicators when building custom CSS interfaces.
