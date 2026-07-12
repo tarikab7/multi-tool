@@ -23,7 +23,7 @@ async def run(params: dict):
         duration = await get_media_duration(video_path)
         has_error = False
         
-        async for update in run_ffmpeg_with_progress(cmd1, duration):
+        async for update in run_ffmpeg_with_progress(cmd=cmd1, duration=duration):
             if update["type"] == "error":
                 has_error = True
                 yield update
@@ -39,7 +39,7 @@ async def run(params: dict):
         
         cmd2 = ["ffmpeg", "-y", "-i", video_path, "-vf", "vidstabtransform=smoothing=30:input=transforms.trf", output_path]
 
-        async for update in run_ffmpeg_with_progress(cmd2, duration):
+        async for update in run_ffmpeg_with_progress(cmd=cmd2, duration=duration):
             if update["type"] == "error":
                 has_error = True
                 yield update

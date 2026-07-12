@@ -37,16 +37,16 @@ def parse_time_to_seconds(time_str: str) -> float:
         return 0.0
 
 async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator[dict, None]:
-    proc = await asyncio.create_subprocess_exec(
-        *cmd,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE
-    )
-
+    proc = None
     time_regex = re.compile(r"time=\s*([0-9:.]+)")
     last_error_line = ""
 
     try:
+        proc = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE
+        )
         while True:
             try:
                 line_bytes = await proc.stderr.readuntil(b'\r')
@@ -73,9 +73,12 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
         if proc.returncode != 0:
             yield {"type": "error", "message": f"FFmpeg failed: {last_error_line}"}
     finally:
-        if proc.returncode is None:
+        if proc is not None and proc.returncode is None:
             try:
                 proc.kill()
             except OSError:
                 pass
-            await proc.wait()
+            try:
+                await proc.wait()
+            except asyncio.CancelledError:
+                pass
