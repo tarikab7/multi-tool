@@ -1,5 +1,4 @@
 import os
-import subprocess
 import asyncio
 from tools.ffmpeg_helper import run_ffmpeg_with_progress, get_media_duration, parse_time_to_seconds
 
