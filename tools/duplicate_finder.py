@@ -131,6 +131,22 @@ async def run(params: dict):
     deleted_count = 0
     manifest = {}
 
+    if action == "delete_backup":
+        for f_hash, paths in duplicates.items():
+            paths.sort(key=lambda p: os.path.getmtime(p))
+            original = paths[0]
+            redundant = paths[1:]
+            for rep in redundant:
+                manifest.setdefault(original, []).append(rep)
+        
+        if manifest:
+            try:
+                with open(manifest_path, "w") as f:
+                    json.dump(manifest, f, indent=4)
+                yield {"type": "log", "message": f"Backup manifest saved to {manifest_path}"}
+            except Exception as e:
+                yield {"type": "error", "message": f"Failed to save backup manifest: {str(e)}"}
+
     for idx, (f_hash, paths) in enumerate(duplicates.items(), 1):
         
         paths.sort(key=lambda p: os.path.getmtime(p))
@@ -149,21 +165,11 @@ async def run(params: dict):
                 try:
                     os.remove(rep)
                     deleted_count += 1
-                    if action == "delete_backup":
-                        manifest.setdefault(original, []).append(rep)
                     yield {"type": "log", "message": f"  [DELETED] {rep}"}
                 except Exception as e:
                     yield {"type": "log", "message": f"  [ERROR] Failed to delete {rep}: {str(e)}"}
             else:
                 yield {"type": "log", "message": f"  [DUPLICATE] {rep}"}
-
-    if action == "delete_backup" and manifest:
-        try:
-            with open(manifest_path, "w") as f:
-                json.dump(manifest, f, indent=4)
-            yield {"type": "log", "message": f"Backup manifest saved to {manifest_path}"}
-        except Exception as e:
-            yield {"type": "error", "message": f"Failed to save backup manifest: {str(e)}"}
 
     saved_mb = saved_bytes / (1024 * 1024)
     if action in ("delete", "delete_backup"):
