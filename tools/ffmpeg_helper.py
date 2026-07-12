@@ -69,7 +69,18 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
                         percent = min(100.0, (elapsed / duration) * 100)
                         yield {"type": "progress", "progress": percent}
 
-        await proc.wait()
+    except asyncio.CancelledError:
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+            try:
+                await asyncio.shield(proc.wait())
+            except Exception:
+                pass
+        raise
+    finally:
         if proc.returncode != 0:
             yield {"type": "error", "message": f"FFmpeg failed: {last_error_line}"}
     finally:
@@ -78,4 +89,15 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
                 proc.kill()
             except OSError:
                 pass
-            await proc.wait()
+        except asyncio.CancelledError:
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+            try:
+                await asyncio.shield(proc.wait())
+            except Exception:
+                pass
+        raise
+    finally:
