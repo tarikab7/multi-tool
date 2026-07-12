@@ -1,0 +1,3 @@
+No changes needed.
+
+The requested enhancements for the Duplicate Finder tool (optional JSON backup manifest, restore command, and corresponding UI elements) were already present and fully implemented in the current codebase prior to beginning work. Verification steps, including running manual test scans, observing restore behavior, and running the designated test suite (\`pytest tests/ -v -k "duplicate_finder"\`) confirmed the logic is completely functional without requiring any modifications.
