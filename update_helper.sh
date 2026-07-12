@@ -1,0 +1,2 @@
+sed -i 's/        await proc.wait()/    except asyncio.CancelledError:\n        if proc.returncode is None:\n            try:\n                proc.kill()\n            except OSError:\n                pass\n            try:\n                await asyncio.shield(proc.wait())\n            except Exception:\n                pass\n        raise\n    finally:/g' tools/ffmpeg_helper.py
+sed -i 's/            await proc.wait()/            try:\n                await asyncio.shield(proc.wait())\n            except Exception:\n                pass/g' tools/ffmpeg_helper.py
