@@ -658,10 +658,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function saveSettings() {
+        const youtubeKeys = document.getElementById("settings-youtube-api-keys").value.split(",").map(s => s.trim()).filter(s => s);
+        
+        for (const key of youtubeKeys) {
+            if (!/^AIzaSy/.test(key)) {
+                alert("Invalid YouTube API Key format.");
+                return;
+            }
+        }
+
         const payload = {
             spotify_client_id: document.getElementById("settings-spotify-client-id").value.trim(),
             spotify_client_secret: document.getElementById("settings-spotify-client-secret").value.trim(),
-            youtube_api_keys: document.getElementById("settings-youtube-api-keys").value.split(",").map(s => s.trim()).filter(s => s),
+            youtube_api_keys: youtubeKeys,
             last_fm_api_key: document.getElementById("settings-lastfm-api-key").value.trim()
         };
 
