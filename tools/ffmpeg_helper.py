@@ -47,27 +47,31 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
     last_error_line = ""
 
     try:
+        buffer = bytearray()
         while True:
-            try:
-                line_bytes = await proc.stderr.readuntil(b'\r')
-            except asyncio.exceptions.IncompleteReadError as e:
-                line_bytes = e.partial
-            except asyncio.exceptions.LimitOverrunError:
-                line_bytes = await proc.stderr.read(4096)
-
-            if not line_bytes:
+            chunk = await proc.stderr.read(1024)
+            if not chunk:
+                if buffer:
+                    line = buffer.decode('utf-8', errors='replace').strip()
+                    if line:
+                        last_error_line = line
                 break
-
-            line = line_bytes.decode('utf-8', errors='replace').strip()
-            if line:
-                last_error_line = line
-                match = time_regex.search(line)
-                if match:
-                    time_str = match.group(1)
-                    elapsed = parse_time_to_seconds(time_str)
-                    if duration > 0:
-                        percent = min(100.0, (elapsed / duration) * 100)
-                        yield {"type": "progress", "progress": percent}
+            
+            for byte in chunk:
+                if byte == 13 or byte == 10:
+                    line = buffer.decode('utf-8', errors='replace').strip()
+                    buffer.clear()
+                    if line:
+                        last_error_line = line
+                        match = time_regex.search(line)
+                        if match:
+                            time_str = match.group(1)
+                            elapsed = parse_time_to_seconds(time_str)
+                            if duration > 0:
+                                percent = min(100.0, (elapsed / duration) * 100)
+                                yield {"type": "progress", "progress": percent}
+                else:
+                    buffer.append(byte)
 
         await proc.wait()
         if proc.returncode != 0:
@@ -78,4 +82,7 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
                 proc.kill()
             except OSError:
                 pass
-            await proc.wait()
+            try:
+                await proc.wait()
+            except asyncio.CancelledError:
+                pass
