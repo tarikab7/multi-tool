@@ -159,6 +159,18 @@ async def run(params: dict):
 
     if action == "delete_backup" and manifest:
         try:
+            if os.path.isfile(manifest_path):
+                try:
+                    with open(manifest_path, "r") as f:
+                        existing_manifest = json.load(f)
+                    for k, v in existing_manifest.items():
+                        if k in manifest:
+                            manifest[k] = list(set(manifest[k] + v))
+                        else:
+                            manifest[k] = v
+                except Exception:
+                    pass
+
             with open(manifest_path, "w") as f:
                 json.dump(manifest, f, indent=4)
             yield {"type": "log", "message": f"Backup manifest saved to {manifest_path}"}
