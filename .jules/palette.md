@@ -1,0 +1,3 @@
+## 2024-07-25 - [Sidebar Category Accessibility]
+**Learning:** Collapsible sections designed as decorative headers (`.category-header`) lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`), `tabindex="0"`, `aria-expanded` states, and `:focus-visible` styles makes them screen-reader friendly and keyboard navigable.
+**Action:** Always ensure that custom interactive UI elements, especially those acting as toggles or buttons (like `.category-header`), include appropriate ARIA roles, labels, dynamic states (`aria-expanded`), mapped keyboard listeners (for `Enter` and `Space` keys), and visible focus indicators.

@@ -33,7 +33,15 @@ document.addEventListener("DOMContentLoaded", () => {
     categoryHeaders.forEach(header => {
         header.addEventListener("click", () => {
             const category = header.parentElement;
-            category.classList.toggle("collapsed");
+            const isCollapsed = category.classList.toggle("collapsed");
+            header.setAttribute("aria-expanded", (!isCollapsed).toString());
+        });
+        
+        header.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                header.click();
+            }
         });
     });
 
