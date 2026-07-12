@@ -30,7 +30,7 @@ async def run(params: dict):
     try:
         duration = await get_media_duration(video_path)
         has_error = False
-        async for update in run_ffmpeg_with_progress(cmd, duration):
+        async for update in run_ffmpeg_with_progress(cmd=cmd, duration=duration):
             if update["type"] == "error":
                 has_error = True
             yield update
