@@ -658,11 +658,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function saveSettings() {
+        const spotifyClientId = document.getElementById("settings-spotify-client-id").value.trim();
+        const spotifyClientSecret = document.getElementById("settings-spotify-client-secret").value.trim();
+        const youtubeApiKeys = document.getElementById("settings-youtube-api-keys").value.split(",").map(s => s.trim()).filter(s => s);
+        const lastFmApiKey = document.getElementById("settings-lastfm-api-key").value.trim();
+
+        const hex32Regex = /^([a-fA-F0-9]{32})?$/;
+
+        if (!hex32Regex.test(spotifyClientId)) {
+            alert("Spotify Client ID must be 32 hex characters if provided.");
+            return;
+        }
+        if (!hex32Regex.test(spotifyClientSecret)) {
+            alert("Spotify Client Secret must be 32 hex characters if provided.");
+            return;
+        }
+        if (!hex32Regex.test(lastFmApiKey)) {
+            alert("Last.fm API Key must be 32 hex characters if provided.");
+            return;
+        }
+        for (const key of youtubeApiKeys) {
+            if (!key.startsWith("AIzaSy")) {
+                alert("YouTube API Keys must start with 'AIzaSy'.");
+                return;
+            }
+        }
+
         const payload = {
-            spotify_client_id: document.getElementById("settings-spotify-client-id").value.trim(),
-            spotify_client_secret: document.getElementById("settings-spotify-client-secret").value.trim(),
-            youtube_api_keys: document.getElementById("settings-youtube-api-keys").value.split(",").map(s => s.trim()).filter(s => s),
-            last_fm_api_key: document.getElementById("settings-lastfm-api-key").value.trim()
+            spotify_client_id: spotifyClientId,
+            spotify_client_secret: spotifyClientSecret,
+            youtube_api_keys: youtubeApiKeys,
+            last_fm_api_key: lastFmApiKey
         };
 
         try {
