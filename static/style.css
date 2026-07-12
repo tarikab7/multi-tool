@@ -180,6 +180,12 @@ body {
     background: rgba(255, 255, 255, 0.02);
 }
 
+.category-header:focus-visible {
+    outline: 2px solid var(--border-glass-focus);
+    outline-offset: -2px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
 .category-title {
     font-size: 12px;
     font-weight: 700;

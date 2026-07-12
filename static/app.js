@@ -31,9 +31,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     
     categoryHeaders.forEach(header => {
-        header.addEventListener("click", () => {
+        const toggleCategory = () => {
             const category = header.parentElement;
             category.classList.toggle("collapsed");
+            const isExpanded = !category.classList.contains("collapsed");
+            header.setAttribute("aria-expanded", isExpanded.toString());
+        };
+
+        header.addEventListener("click", toggleCategory);
+
+        header.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggleCategory();
+            }
         });
     });
 
@@ -802,6 +813,7 @@ document.addEventListener("DOMContentLoaded", () => {
             browseBtn.className = "btn-browse-folder";
             browseBtn.innerHTML = "📁";
             browseBtn.title = "Browse file/folder";
+            browseBtn.setAttribute("aria-label", "Browse file or folder");
             wrapper.appendChild(browseBtn);
             
             browseBtn.addEventListener("click", () => {
