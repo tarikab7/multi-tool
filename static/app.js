@@ -665,6 +665,22 @@ document.addEventListener("DOMContentLoaded", () => {
             last_fm_api_key: document.getElementById("settings-lastfm-api-key").value.trim()
         };
 
+        if (payload.spotify_client_id && !/^([a-fA-F0-9]{32})$/.test(payload.spotify_client_id)) {
+            alert("Spotify Client ID must be exactly 32 hex characters.");
+            return;
+        }
+        
+        if (payload.spotify_client_secret && !/^([a-fA-F0-9]{32})$/.test(payload.spotify_client_secret)) {
+            alert("Spotify Client Secret must be exactly 32 hex characters.");
+            return;
+        }
+
+        const invalidYTKey = payload.youtube_api_keys.find(k => !k.startsWith("AIzaSy"));
+        if (invalidYTKey) {
+            alert("All YouTube API keys must start with 'AIzaSy'.");
+            return;
+        }
+
         try {
             const res = await fetch("/api/settings", {
                 method: "POST",
