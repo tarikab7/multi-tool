@@ -19,6 +19,7 @@ def scan_duplicates(directory, min_size_bytes):
     
     size_map = {}
     
+    manifest_path = os.path.join(directory, "duplicates_manifest.json")
     
     for root, _, files in os.walk(directory):
         for filename in files:
@@ -26,6 +27,8 @@ def scan_duplicates(directory, min_size_bytes):
             try:
                 
                 if os.path.islink(filepath):
+                    continue
+                if filepath == manifest_path:
                     continue
                 size = os.path.getsize(filepath)
                 if size >= min_size_bytes:

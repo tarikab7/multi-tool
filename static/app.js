@@ -230,6 +230,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             });
         }
+
+        const dupAction = document.getElementById("dup-action");
+        const dupMinSizeGroup = document.getElementById("dup-min-size-group");
+        const dupBtnRun = document.getElementById("btn-duplicate-run");
+        if (dupAction && dupMinSizeGroup && dupBtnRun) {
+            dupAction.addEventListener("change", (e) => {
+                if (e.target.value === "restore") {
+                    dupMinSizeGroup.style.display = "none";
+                    dupBtnRun.innerText = "Restore Files";
+                } else {
+                    dupMinSizeGroup.style.display = "block";
+                    dupBtnRun.innerText = "Scan for Duplicates";
+                }
+            });
+        }
     }
 
     
