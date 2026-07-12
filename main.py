@@ -83,51 +83,57 @@ async def verify_settings():
     config = load_config()
     results = {}
 
+    # ⚡ Bolt Optimization: Added concurrent fetching for all setting verification API calls
+    # Impact: Reduces wait time from O(N) sequential requests (Spotify + Youtube x N keys + LastFM)
+    # to O(1) concurrent request time bounded by the slowest API endpoint.
+    async def check_spotify(client, client_id, client_secret):
+        if not (client_id and client_secret):
+            return "missing"
+        try:
+            auth_str = f"{client_id}:{client_secret}"
+            b64_auth_str = base64.b64encode(auth_str.encode()).decode()
+            headers = {"Authorization": f"Basic {b64_auth_str}"}
+            data = {"grant_type": "client_credentials"}
+            r = await client.post("https://accounts.spotify.com/api/token", headers=headers, data=data, timeout=5.0)
+            return "valid" if r.status_code == 200 else "invalid"
+        except Exception:
+            return "error"
+
+    async def check_youtube_key(client, k):
+        if not k.startswith("AIzaSy"):
+            return "invalid"
+        try:
+            r = await client.get(f"https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&key={k}", timeout=5.0)
+            return "valid" if r.status_code in (200, 400, 403) else "invalid"
+        except Exception:
+            return "error"
+
+    async def check_youtube(client, yt_keys):
+        if not yt_keys:
+            return ["missing"]
+        return await asyncio.gather(*(check_youtube_key(client, k) for k in yt_keys))
+
+    async def check_lastfm(client, lfm_key):
+        if not lfm_key:
+            return "missing"
+        try:
+            r = await client.get(f"http://ws.audioscrobbler.com/2.0/?method=track.search&track=test&api_key={lfm_key}&format=json", timeout=5.0)
+            return "valid" if r.status_code == 200 and "error" not in r.json() else "invalid"
+        except Exception:
+            return "error"
+
     async with httpx.AsyncClient() as client:
-        
-        client_id = config.get("spotify_client_id", "")
-        client_secret = config.get("spotify_client_secret", "")
-        if client_id and client_secret:
-            try:
-                auth_str = f"{client_id}:{client_secret}"
-                b64_auth_str = base64.b64encode(auth_str.encode()).decode()
-                headers = {"Authorization": f"Basic {b64_auth_str}"}
-                data = {"grant_type": "client_credentials"}
-                r = await client.post("https://accounts.spotify.com/api/token", headers=headers, data=data, timeout=5.0)
-                results["spotify"] = "valid" if r.status_code == 200 else "invalid"
-            except Exception:
-                results["spotify"] = "error"
-        else:
-            results["spotify"] = "missing"
+        spotify_task = check_spotify(client, config.get("spotify_client_id", ""), config.get("spotify_client_secret", ""))
+        youtube_task = check_youtube(client, config.get("youtube_api_keys", []))
+        lastfm_task = check_lastfm(client, config.get("last_fm_api_key", ""))
 
-        
-        yt_keys = config.get("youtube_api_keys", [])
-        if yt_keys:
-            yt_status = []
-            for k in yt_keys:
-                if not k.startswith("AIzaSy"):
-                    yt_status.append("invalid")
-                    continue
-                try:
-                    r = await client.get(f"https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&key={k}", timeout=5.0)
-                    
-                    yt_status.append("valid" if r.status_code in (200, 400, 403) else "invalid")
-                except Exception:
-                    yt_status.append("error")
-            results["youtube"] = yt_status
-        else:
-            results["youtube"] = ["missing"]
+        spotify_res, youtube_res, lastfm_res = await asyncio.gather(
+            spotify_task, youtube_task, lastfm_task
+        )
 
-        
-        lfm_key = config.get("last_fm_api_key", "")
-        if lfm_key:
-            try:
-                r = await client.get(f"http://ws.audioscrobbler.com/2.0/?method=track.search&track=test&api_key={lfm_key}&format=json", timeout=5.0)
-                results["lastfm"] = "valid" if r.status_code == 200 and "error" not in r.json() else "invalid"
-            except Exception:
-                results["lastfm"] = "error"
-        else:
-            results["lastfm"] = "missing"
+    results["spotify"] = spotify_res
+    results["youtube"] = youtube_res
+    results["lastfm"] = lastfm_res
 
     return results
 
