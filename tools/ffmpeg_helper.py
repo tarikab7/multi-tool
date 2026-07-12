@@ -78,4 +78,7 @@ async def run_ffmpeg_with_progress(cmd: list, duration: float) -> AsyncGenerator
                 proc.kill()
             except OSError:
                 pass
-            await proc.wait()
+            try:
+                await proc.wait()
+            except asyncio.CancelledError:
+                pass
