@@ -11,7 +11,7 @@ def test_settings_schema_valid():
         spotify_client_id="1234567890abcdef1234567890abcdef",
         spotify_client_secret="abcdef1234567890abcdef1234567890",
         youtube_api_keys=["AIzaSyTest123", "AIzaSyAnotherKey"],
-        last_fm_api_key="somelastfmkey123"
+        last_fm_api_key="1234567890abcdef1234567890abcdef"
     )
     assert settings.spotify_client_id == "1234567890abcdef1234567890abcdef"
 
@@ -32,7 +32,7 @@ def test_post_settings_valid(mocker):
         "spotify_client_id": "1234567890abcdef1234567890abcdef",
         "spotify_client_secret": "1234567890abcdef1234567890abcdef",
         "youtube_api_keys": ["AIzaSyTestKey"],
-        "last_fm_api_key": "lastfm123"
+        "last_fm_api_key": "1234567890abcdef1234567890abcdef"
     })
     assert response.status_code == 200
 

@@ -241,15 +241,18 @@
             <input type="text" id="settings-lastfm-api-key" name="last_fm_api_key" placeholder="Enter Last.fm API Key...">
         </div>
 
-        <div style="display: flex; gap: 10px;">
+        <div style="display: flex; gap: 10px; align-items: center;">
             <button type="submit" class="btn-run" id="btn-save-settings">Save Settings</button>
-            <button type="button" class="btn-run" id="btn-verify-settings" style="background-color: var(--theme-color); opacity: 0.8;">Verify Keys</button>
+            <button type="button" class="btn-run" id="btn-verify-settings" style="background-color: var(--theme-color); opacity: 0.8;">
+                <span id="verify-btn-text">Verify Keys</span>
+                <span id="verify-loading" style="display: none; margin-left: 8px;">⏳</span>
+            </button>
         </div>
     </form>
 
     <div id="settings-verification-results" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; display: none;">
-        <h4>Verification Results</h4>
-        <div id="verification-content" style="margin-top: 10px; font-family: monospace;"></div>
+        <h4 style="margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">Verification Results</h4>
+        <div id="verification-content" style="margin-top: 10px; font-family: monospace; display: flex; flex-direction: column; gap: 8px;"></div>
     </div>
 </div>
 
