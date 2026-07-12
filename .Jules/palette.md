@@ -1,3 +1,3 @@
-## 2024-06-22 - [Theme Customizer Accessibility]
-**Learning:** Custom interactive elements designed as decorative theme switchers often lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`, `role="group"`), `tabindex="0"`, `aria-label`, and `aria-pressed` states makes them screen-reader friendly and keyboard navigable.
-**Action:** Always ensure that custom interactive UI elements, especially those acting as toggles or buttons (like `.theme-dot`), include appropriate ARIA roles, labels, dynamic states (`aria-pressed`), and mapped keyboard listeners (for `Enter` and `Space` keys).
+## 2026-07-09 - Added ARIA labels to icon-only buttons
+**Learning:** Found several icon-only interactive elements in the interface (e.g., search input, modal close button, browse buttons, and favorite toggles) that lacked accessible names, making them invisible or confusing for screen reader users. The application also uses dynamic UI rendering for favorites, which required updating the `aria-label` dynamically via JavaScript.
+**Action:** When adding or updating icon-only buttons, especially in vanilla JS applications, ensure `aria-label` is set correctly on creation and updated whenever the button's action changes (e.g., toggling between "Pin" and "Unpin").
