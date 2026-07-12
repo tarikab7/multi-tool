@@ -132,6 +132,7 @@ async def verify_settings():
     return results
 
 import importlib
+from tools.utils import yield_log, yield_error
 
 
 
@@ -147,10 +148,10 @@ async def run_tool_task(task_id: str, tool_func, params: dict):
             if event.get("type") in ("success", "error"):
                 break
     except asyncio.CancelledError:
-        await queue.put({"type": "log", "message": "Operation cancelled."})
-        await queue.put({"type": "error", "message": "Task was stopped by the user."})
+        await queue.put(yield_log("Operation cancelled."))
+        await queue.put(yield_error("Task was stopped by the user."))
     except Exception as e:
-        await queue.put({"type": "error", "message": f"Execution error: {str(e)}"})
+        await queue.put(yield_error(f"Execution error: {str(e)}"))
     finally:
         
         await queue.put(None)
