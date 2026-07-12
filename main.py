@@ -29,18 +29,22 @@ active_tasks: Dict[str, Dict[str, Any]] = {}
 from pydantic import field_validator
 
 class Settings(BaseModel):
-    spotify_client_id: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
-    spotify_client_secret: str = Field(default="", pattern=r"^([a-fA-F0-9]{32})?$")
+    spotify_client_id: str = Field(default="", pattern=r"^(?:[a-fA-F0-9]{32})?$")
+    spotify_client_secret: str = Field(default="", pattern=r"^(?:[a-fA-F0-9]{32})?$")
     youtube_api_keys: list[str] = Field(default_factory=list)
     last_fm_api_key: str = ""
 
     @field_validator("youtube_api_keys")
     @classmethod
     def validate_youtube_keys(cls, v: list[str]) -> list[str]:
+        cleaned_keys = []
         for key in v:
-            if key and not key.startswith("AIzaSy"):
-                raise ValueError("Invalid YouTube API Key format.")
-        return v
+            if key:
+                cleaned_key = key.strip()
+                if not cleaned_key.startswith("AIzaSy"):
+                    raise ValueError("Invalid YouTube API Key format.")
+                cleaned_keys.append(cleaned_key)
+        return cleaned_keys
 
 def load_config() -> dict:
     if os.path.exists(CONFIG_FILE):
@@ -81,12 +85,17 @@ def update_settings(settings: Settings):
 @app.get("/api/settings/verify")
 async def verify_settings():
     config = load_config()
+    try:
+        settings_model = Settings(**config)
+    except ValueError as e:
+        return {"error": "Invalid configuration format.", "details": str(e)}
+
     results = {}
 
     async with httpx.AsyncClient() as client:
         
-        client_id = config.get("spotify_client_id", "")
-        client_secret = config.get("spotify_client_secret", "")
+        client_id = settings_model.spotify_client_id
+        client_secret = settings_model.spotify_client_secret
         if client_id and client_secret:
             try:
                 auth_str = f"{client_id}:{client_secret}"
@@ -101,7 +110,7 @@ async def verify_settings():
             results["spotify"] = "missing"
 
         
-        yt_keys = config.get("youtube_api_keys", [])
+        yt_keys = settings_model.youtube_api_keys
         if yt_keys:
             yt_status = []
             for k in yt_keys:
@@ -119,7 +128,7 @@ async def verify_settings():
             results["youtube"] = ["missing"]
 
         
-        lfm_key = config.get("last_fm_api_key", "")
+        lfm_key = settings_model.last_fm_api_key
         if lfm_key:
             try:
                 r = await client.get(f"http://ws.audioscrobbler.com/2.0/?method=track.search&track=test&api_key={lfm_key}&format=json", timeout=5.0)
