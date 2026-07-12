@@ -140,6 +140,7 @@ async def run_tool_task(task_id: str, tool_func, params: dict):
     try:
         
         async for event in tool_func(params):
+            # Backward compatibility: handle both raw dicts and utility classes cleanly
             if hasattr(event, "to_dict"):
                 event = event.to_dict()
             await queue.put(event)
