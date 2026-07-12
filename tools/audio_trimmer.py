@@ -2,6 +2,7 @@ import os
 import subprocess
 import asyncio
 from tools.ffmpeg_helper import run_ffmpeg_with_progress, get_media_duration, parse_time_to_seconds
+from tools.utils import yield_log, yield_progress, yield_success, yield_error
 
 async def run(params: dict):
     audio_path = params.get("audio_path", "").strip()
@@ -10,14 +11,14 @@ async def run(params: dict):
     output_path = params.get("output_path", "").strip()
     
     if not audio_path or not os.path.exists(audio_path):
-        yield {"type": "error", "message": "Valid audio path is required."}
+        yield yield_error("Valid audio path is required.")
         return
         
     if not output_path:
         base, ext = os.path.splitext(audio_path)
         output_path = f"{base}_trimmed{ext}"
         
-    yield {"type": "log", "message": f"Trimming {audio_path} starting from {start_time}..."}
+    yield yield_log(f"Trimming {audio_path} starting from {start_time}...")
     
     try:
         if end_time:
@@ -41,7 +42,7 @@ async def run(params: dict):
             yield update
 
         if not has_error:
-            yield {"type": "success", "message": f"Successfully trimmed audio: {output_path}"}
+            yield yield_success(f"Successfully trimmed audio: {output_path}")
 
     except Exception as e:
-        yield {"type": "error", "message": f"Error running FFmpeg: {str(e)}"}
+        yield yield_error(f"Error running FFmpeg: {str(e)}")
