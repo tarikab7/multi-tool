@@ -1,3 +1,6 @@
 ## 2024-06-22 - [Theme Customizer Accessibility]
 **Learning:** Custom interactive elements designed as decorative theme switchers often lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`, `role="group"`), `tabindex="0"`, `aria-label`, and `aria-pressed` states makes them screen-reader friendly and keyboard navigable.
 **Action:** Always ensure that custom interactive UI elements, especially those acting as toggles or buttons (like `.theme-dot`), include appropriate ARIA roles, labels, dynamic states (`aria-pressed`), and mapped keyboard listeners (for `Enter` and `Space` keys).
+## 2024-10-27 - [Accordion Header Accessibility]
+**Learning:** Custom interactive elements designed as accordion toggles (like `.category-header`) often lack proper accessibility attributes and keyboard interactivity. Adding semantic roles (`role="button"`), `tabindex="0"`, dynamic states (`aria-expanded`), and explicit visual focus styles (`:focus-visible`) makes them screen-reader friendly and keyboard navigable.
+**Action:** Always ensure that custom interactive UI elements, especially those acting as accordions or collapsible sections, include appropriate ARIA roles, states, and mapped keyboard listeners (for `Enter` and `Space` keys), along with clear `:focus-visible` outlines.
