@@ -802,6 +802,7 @@ document.addEventListener("DOMContentLoaded", () => {
             browseBtn.className = "btn-browse-folder";
             browseBtn.innerHTML = "📁";
             browseBtn.title = "Browse file/folder";
+            browseBtn.setAttribute("aria-label", "Browse file or folder");
             wrapper.appendChild(browseBtn);
             
             browseBtn.addEventListener("click", () => {
