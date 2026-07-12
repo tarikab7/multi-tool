@@ -1,3 +1,6 @@
+import asyncio
+import main
+import uuid
 import pytest
 from fastapi.testclient import TestClient
 from main import app, Settings, load_config
@@ -91,3 +94,46 @@ async def test_verify_settings_endpoint(mocker):
     assert data["spotify"] == "valid"
     assert data["youtube"] == ["valid", "invalid"]
     assert data["lastfm"] == "valid"
+
+def test_run_tool(mocker):
+    mocker.patch("main.asyncio.create_task")
+    response = client.post("/api/run/word_counter", json={"text": "test test"})
+    assert response.status_code == 200
+    assert "task_id" in response.json()
+
+@pytest.mark.asyncio
+async def test_cancel_task(mocker):
+    task_id = str(uuid.uuid4())
+    mock_task = mocker.Mock()
+    main.active_tasks[task_id] = {
+        "queue": asyncio.Queue(),
+        "status": "running",
+        "task": mock_task
+    }
+    response = client.post(f"/api/cancel/{task_id}")
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    mock_task.cancel.assert_called_once()
+    
+    response2 = client.post(f"/api/cancel/nonexistent")
+    assert response2.status_code == 404
+
+@pytest.mark.asyncio
+async def test_stream_logs(mocker):
+    task_id = str(uuid.uuid4())
+    queue = asyncio.Queue()
+    queue.put_nowait({"type": "log", "message": "starting"})
+    queue.put_nowait({"type": "found", "message": "hello"})
+    queue.put_nowait(None)
+    main.active_tasks[task_id] = {
+        "queue": queue,
+        "status": "finished",
+        "task": None
+    }
+    response = client.get(f"/api/stream/{task_id}")
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "event: log" in content
+    assert "starting" in content
+    assert "event: found" in content
+    assert "hello" in content
